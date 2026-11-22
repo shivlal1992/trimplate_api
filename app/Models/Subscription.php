@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Subscription extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'subscription_plan_id',
+        'menu_type',
+        'start_date',
+        'end_date',
+        'total_amount',
+        'status',
+        'payment_status',
+    ];
+
+    protected $casts = [
+        'start_date' => 'date:Y-m-d',
+        'end_date' => 'date:Y-m-d',
+        'total_amount' => 'decimal:2',
+    ];
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(
+            SubscriptionPlan::class,
+            'subscription_plan_id'
+        );
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
