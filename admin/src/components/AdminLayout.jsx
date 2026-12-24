@@ -1,171 +1,160 @@
-
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Users,
-  UtensilsCrossed,
-  Tags,
-  Truck,
-  LogOut,
-  Leaf,
-  CalendarCheck,
-  CalendarRange,
-  CalendarClock,
-  Sparkles,
+  Leaf, LogOut, LayoutDashboard, Users, UtensilsCrossed, Tags,
+  CalendarCheck, CalendarRange, Truck, CalendarClock, Sparkles,
+  Wallet, IndianRupee, BarChart3, Receipt, Bell, Headphones, MapPin,
+  Smartphone, ChevronDown, ChevronRight, Menu, X, ShieldCheck,
 } from 'lucide-react';
-
 import { adminLogout } from '../api/api';
+import { adminNavigation, activeAdminPage } from './adminNavigation';
+import './AdminWorkspace.css';
+
+const icons = {
+  LayoutDashboard, Users, UtensilsCrossed, Tags, CalendarCheck,
+  CalendarRange, Truck, CalendarClock, Sparkles, Wallet, IndianRupee,
+  BarChart3, Receipt, Bell, Headphones, MapPin, Smartphone,
+};
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const page = activeAdminPage(pathname);
+  const [expanded, setExpanded] = useState(page.group.id);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const menuButton = useRef(null);
 
-  // =====================================
-  // ADMIN LOGOUT
-  // =====================================
+  // Deep links and browser Back/Forward automatically reveal their module.
+  useEffect(() => {
+    setExpanded(activeAdminPage(pathname).group.id);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
   async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
     try {
       await adminLogout();
-    } catch (err) {
-      console.error('Logout failed:', err);
+    } catch {
+      // The local session must be cleared even if the server is unavailable.
     } finally {
       sessionStorage.removeItem('admin_token');
-
-      navigate('/login', {
-        replace: true,
-      });
+      navigate('/login', { replace: true });
     }
   }
 
-  // =====================================
-  // SIDEBAR NAVIGATION ITEMS
-  // =====================================
-  const navItems = [
-    {
-      to: '/',
-      label: 'Orders Dashboard',
-      icon: LayoutDashboard,
-      end: true,
-    },
-    {
-      to: '/customers',
-      label: 'Customers',
-      icon: Users,
-    },
-    {
-      to: '/food-items',
-      label: 'Food Items',
-      icon: UtensilsCrossed,
-    },
-    {
-      to: '/categories',
-      label: 'Categories',
-      icon: Tags,
-    },
-    {
-      to: '/subscriptions',
-      label: 'Subscription Management',
-      icon: CalendarCheck,
-    },
-    {
-      to: '/subscription-plans',
-      label: 'Subscription Plans',
-      icon: CalendarRange,
-    },
-    {
-      to: '/delivery-partners',
-      label: 'Delivery Management',
-      icon: Truck,
-    },
-
-    {
-  to: '/subscription-deliveries',
-  label: 'Subscription Deliveries',
-  icon: CalendarClock,
-},
-
-{ to: '/special-menus', label: 'Special Menus', icon: Sparkles },
-  ];
-
-  // =====================================
-  // ADMIN PANEL LAYOUT
-  // =====================================
   return (
-    <div className="admin-shell">
-
-      {/* =====================================
-          SIDEBAR
-      ===================================== */}
-      <aside className="sidebar">
-
-        {/* BRAND */}
-        <div className="brand">
-          <Leaf size={28} />
-          <span>TrimPlate</span>
+    <div className="tp-admin-shell">
+      <header className="tp-admin-header">
+        <div className="tp-header-start">
+          <button
+            ref={menuButton}
+            type="button"
+            className="tp-mobile-menu"
+            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileOpen}
+            aria-controls="tp-admin-sidebar"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            {mobileOpen ? <X size={21} /> : <Menu size={21} />}
+          </button>
+          <div className="tp-breadcrumb" aria-label="Current page">
+            <span className="tp-breadcrumb-group">{page.group.label}</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong>{page.label}</strong>
+          </div>
         </div>
-
-        <div className="sidebar-caption">
-          ADMIN PANEL
+        <div className="tp-admin-account">
+          <span className="tp-account-icon"><ShieldCheck size={19} /></span>
+          <span>Administrator</span>
         </div>
+      </header>
 
-        {/* =====================================
-            SIDEBAR NAVIGATION
-        ===================================== */}
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+      <aside id="tp-admin-sidebar" className={`tp-admin-sidebar${mobileOpen ? ' is-mobile-open' : ''}`}>
+        <Link to="/" className="tp-admin-brand" onClick={() => setMobileOpen(false)}>
+          <span className="tp-brand-mark"><Leaf size={25} strokeWidth={2.4} /></span>
+          <span className="tp-brand-name">
+            <strong>TrimPlate</strong>
+            <small>Admin panel</small>
+          </span>
+        </Link>
 
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end || false}
-                className={({ isActive }) =>
-                  isActive ? 'active' : ''
-                }
+        <nav className="tp-admin-navigation" aria-label="Admin modules">
+          <div className="tp-module-picker">
+            {adminNavigation.map((group) => {
+              const GroupIcon = icons[group.icon];
+              const open = expanded === group.id;
+              const current = page.group.id === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  className={`tp-module-toggle${current ? ' is-current' : ''}`}
+                  aria-expanded={open}
+                  aria-controls={`tp-module-${group.id}`}
+                  onClick={() => setExpanded((value) => value === group.id ? null : group.id)}
+                >
+                  <span className="tp-module-icon"><GroupIcon size={19} /></span>
+                  <span>{group.label}</span>
+                  <ChevronDown className={open ? 'is-expanded' : ''} size={16} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          <div className="tp-module-content">
+            {adminNavigation.map((group) => (
+              <ul
+                key={group.id}
+                className="tp-module-links"
+                id={`tp-module-${group.id}`}
+                aria-label={group.label}
+                hidden={expanded !== group.id}
               >
-                <Icon size={20} />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+                {group.items.map((item) => {
+                  const Icon = icons[item.icon];
+                  const active = page.item?.to === item.to;
+                  return (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        className={`tp-module-link${active ? ' is-active' : ''}`}
+                        aria-current={active ? (pathname === item.to ? 'page' : 'location') : undefined}
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
         </nav>
-
-        {/* =====================================
-            LOGOUT BUTTON
-        ===================================== */}
-        <button
-          type="button"
-          className="logout-btn"
-          onClick={handleLogout}
-        >
-          <LogOut size={20} />
-          <span>Logout</span>
-        </button>
-
+        <div className="tp-sidebar-footer">
+          <button className="tp-signout" type="button" disabled={loggingOut} onClick={handleLogout}>
+            <LogOut size={18} aria-hidden="true" />
+            <span>{loggingOut ? 'Signing out…' : 'Sign out'}</span>
+          </button>
+        </div>
       </aside>
 
-      {/* =====================================
-          MAIN CONTENT
-      ===================================== */}
-      <div className="admin-main">
-
-        {/* TOP HEADER */}
-        <header className="topbar">
-          <strong>
-            TrimPlate Administration
-          </strong>
-
-          <span>
-            Admin Management System
-          </span>
-        </header>
-
-        {/* PAGE CONTENT */}
+      <div className="tp-admin-main">
         <Outlet />
-
       </div>
-
     </div>
   );
 }

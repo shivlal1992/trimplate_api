@@ -25,3 +25,25 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build output
+dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Backups and archives
+*.zip
+*.sql
+*.sqlite
+
+# Runtime files
+/storage/logs/
+/storage/app/public/
+/public/storage

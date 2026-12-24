@@ -38,6 +38,7 @@ class OrderController extends Controller
             'items' => 'required|array|min:1',
             'items.*.food_item_id' =>
                 'required|integer|distinct|exists:food_items,id',
+            'items.*.expected_unit_price' => 'sometimes|required|numeric|decimal:0,2|min:0|max:99999999.99',
             'items.*.quantity' =>
                 'required|integer|min:1|max:100',
         ]);
@@ -45,11 +46,10 @@ class OrderController extends Controller
         $order = DB::transaction(function () use ($request, $data) {
             $subtotal = 0;
             $orderItems = [];
+            $foodOffers = \App\Services\FoodOfferPricing::activeOffers(true);
 
             foreach ($data['items'] as $item) {
-                $food = FoodItem::findOrFail(
-                    $item['food_item_id']
-                );
+                $food = FoodItem::whereKey($item['food_item_id'])->lockForUpdate()->firstOrFail();
 
                 if (!$food->is_available) {
                     throw ValidationException::withMessages([
@@ -57,7 +57,14 @@ class OrderController extends Controller
                     ]);
                 }
 
-                $price = (float) $food->price;
+                $price = \App\Services\FoodOfferPricing::unitPrice($food, $foodOffers);
+                if (array_key_exists('expected_unit_price', $item) &&
+                    \App\Services\FoodOfferPricing::cents($item['expected_unit_price']) !==
+                    \App\Services\FoodOfferPricing::cents($price)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Food prices changed. Review your updated cart and confirm again.',
+                    ]);
+                }
                 $quantity = $item['quantity'];
                 $total = round($price * $quantity, 2);
 

@@ -1,11 +1,15 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\DeliveryPartnerLocationController;
+use App\Http\Controllers\Api\DeliverySupportController;
+use App\Http\Controllers\Api\DeliveryPartnerNotificationController;
+use App\Http\Controllers\Api\DeliveryPayoutHistoryController;
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FoodItemController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\CustomerTrackingController;
 use App\Http\Controllers\Api\SubscriptionPlanController;
 use App\Http\Controllers\Api\SubscriptionController;
 
@@ -25,7 +29,13 @@ use App\Http\Controllers\Api\AdminSpecialMenuMealController;
 use App\Http\Controllers\Api\DeliveryPartnerAuthController;
 use App\Http\Controllers\Api\DeliveryPartnerSubscriptionController;
 use App\Http\Controllers\Api\DeliveryPartnerOrderController;
-
+use App\Http\Controllers\Api\DeliveryPartnerPaymentController;
+use App\Http\Controllers\Api\DeliveryPartnerProfileController;
+use App\Http\Controllers\Api\AdminDeliveryPaymentController;
+use App\Http\Controllers\Api\DeliveryPartnerEarningController;
+use App\Http\Controllers\Api\AdminDeliveryPartnerEarningController;
+use App\Http\Controllers\Api\DeliveryPartnerPerformanceController;
+use App\Http\Controllers\Api\AdminDeliveryPartnerPerformanceController;
 use App\Http\Middleware\EnsureAdmin;
 
 
@@ -150,8 +160,8 @@ Route::middleware('auth:sanctum')->group(function () {
     ]);
 
     Route::get('/orders/{order}/track', [
-        OrderController::class,
-        'track',
+        CustomerTrackingController::class,
+        'order',
     ]);
 
 
@@ -169,6 +179,9 @@ Route::middleware('auth:sanctum')->group(function () {
         'store',
     ]);
 
+
+    Route::get('/subscriptions/{subscription}/deliveries', [CustomerTrackingController::class, 'deliveries'])->whereNumber('subscription');
+    Route::get('/subscription-deliveries/{delivery}/track', [CustomerTrackingController::class, 'subscription'])->whereNumber('delivery');
 
     // =================================
     // USER PROFILE
@@ -222,6 +235,25 @@ Route::prefix('delivery-partner')->group(function () {
         'ability:delivery-partner',
     ])->group(function () {
 
+        Route::get('/location/status', [DeliveryPartnerLocationController::class, 'status']);
+        Route::post('/location/start', [DeliveryPartnerLocationController::class, 'start'])->middleware('throttle:10,1');
+        Route::post('/location/update', [DeliveryPartnerLocationController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('/location/stop', [DeliveryPartnerLocationController::class, 'stop']);
+
+        Route::get('/support-tickets', [DeliverySupportController::class, 'index']);
+        Route::post('/support-tickets', [DeliverySupportController::class, 'store']);
+        Route::get('/support-tickets/{ticket}', [DeliverySupportController::class, 'show'])->whereNumber('ticket');
+        Route::post('/support-tickets/{ticket}/reply', [DeliverySupportController::class, 'reply'])->whereNumber('ticket');
+        Route::patch('/support-tickets/{ticket}/close', [DeliverySupportController::class, 'close'])->whereNumber('ticket');
+
+        Route::get('/notifications', [DeliveryPartnerNotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [DeliveryPartnerNotificationController::class, 'unreadCount']);
+        Route::patch('/notifications/read-all', [DeliveryPartnerNotificationController::class, 'markAllRead']);
+        Route::patch('/notifications/{notification}/read', [DeliveryPartnerNotificationController::class, 'markRead'])->whereNumber('notification');
+        Route::get('/payouts', [DeliveryPayoutHistoryController::class, 'partnerIndex']);
+        Route::get('/payouts/{payout}', [DeliveryPayoutHistoryController::class, 'partnerShow'])->whereNumber('payout');
+        Route::get('/performance', [DeliveryPartnerPerformanceController::class, 'index']);
+
         // Delivery Partner Dashboard
         Route::get('/dashboard', [
             DeliveryPartnerSubscriptionController::class,
@@ -229,10 +261,28 @@ Route::prefix('delivery-partner')->group(function () {
         ]);
 
         // Delivery Partner Profile
-        Route::get('/profile', [
-            DeliveryPartnerAuthController::class,
-            'profile',
-        ]);
+        // Route::get('/profile', [
+        //     DeliveryPartnerAuthController::class,
+        //     'profile',
+        // ]);
+
+        // Delivery Partner Profile
+Route::get('/profile', [
+    DeliveryPartnerProfileController::class,
+    'show',
+]);
+
+// Update Personal and Vehicle Information
+Route::patch('/profile', [
+    DeliveryPartnerProfileController::class,
+    'update',
+]);
+
+// Online / Offline Availability
+Route::patch('/availability', [
+    DeliveryPartnerProfileController::class,
+    'updateAvailability',
+]);
 
         // Delivery Partner Logout
         Route::post('/logout', [
@@ -278,6 +328,45 @@ Route::patch('/orders/{order}/status', [
     DeliveryPartnerOrderController::class,
     'updateStatus',
 ]);
+
+
+// =====================================
+// CASH COLLECTION AND SETTLEMENT
+// =====================================
+
+Route::get('/payments/summary', [
+    DeliveryPartnerPaymentController::class,
+    'summary',
+]);
+
+Route::get('/payments', [
+    DeliveryPartnerPaymentController::class,
+    'index',
+]);
+
+        // =================================
+        // DELIVERY PARTNER EARNINGS
+        // =================================
+
+        Route::get('/earnings/summary', [
+            DeliveryPartnerEarningController::class,
+            'summary',
+        ]);
+
+        Route::get('/earnings', [
+            DeliveryPartnerEarningController::class,
+            'index',
+        ]);
+
+        Route::get('/earnings/{earning}', [
+            DeliveryPartnerEarningController::class,
+            'show',
+        ])->whereNumber('earning');
+
+Route::post('orders/{order}/request-delivery-otp', [DeliveryPartnerOrderController::class, 'requestDeliveryOtp']);
+Route::post('orders/{order}/verify-delivery-otp', [DeliveryPartnerOrderController::class, 'verifyDeliveryOtp']);
+Route::post('subscription-deliveries/{delivery}/request-delivery-otp', [DeliveryPartnerSubscriptionController::class, 'requestDeliveryOtp']);
+Route::post('subscription-deliveries/{delivery}/verify-delivery-otp', [DeliveryPartnerSubscriptionController::class, 'verifyDeliveryOtp']);
 
     });
 
@@ -328,6 +417,20 @@ Route::prefix('admin')->group(function () {
         // DASHBOARD
         // =================================
 
+        Route::get('/delivery-locations', [DeliveryPartnerLocationController::class, 'adminIndex']);
+        Route::get('/delivery-locations/{deliveryPartner}', [DeliveryPartnerLocationController::class, 'adminShow'])->whereNumber('deliveryPartner');
+
+        Route::get('/delivery-support-tickets', [DeliverySupportController::class, 'adminIndex']);
+        Route::get('/delivery-support-tickets/{ticket}', [DeliverySupportController::class, 'adminShow'])->whereNumber('ticket');
+        Route::post('/delivery-support-tickets/{ticket}/reply', [DeliverySupportController::class, 'adminReply'])->whereNumber('ticket');
+        Route::patch('/delivery-support-tickets/{ticket}/status', [DeliverySupportController::class, 'adminStatus'])->whereNumber('ticket');
+
+        Route::get('/delivery-notifications', [DeliveryPartnerNotificationController::class, 'adminIndex']);
+        Route::post('/delivery-notifications', [DeliveryPartnerNotificationController::class, 'adminStore']);
+        Route::get('/delivery-payouts', [DeliveryPayoutHistoryController::class, 'adminIndex']);
+        Route::get('/delivery-payouts/{payout}', [DeliveryPayoutHistoryController::class, 'adminShow'])->whereNumber('payout');
+        Route::get('/delivery-performance', [AdminDeliveryPartnerPerformanceController::class, 'index']);
+
         Route::get('/dashboard/statistics', [
             AdminOrderController::class,
             'statistics',
@@ -353,6 +456,84 @@ Route::prefix('admin')->group(function () {
             'updateStatus',
         ]);
 
+        // =====================================
+// ADMIN CASH SETTLEMENT MANAGEMENT
+// =====================================
+
+Route::get('/delivery-payments/summary', [
+    AdminDeliveryPaymentController::class,
+    'summary',
+]);
+
+Route::get('/delivery-payments/partners', [
+    AdminDeliveryPaymentController::class,
+    'partners',
+]);
+
+Route::post('/delivery-payments/bulk-settle', [
+    AdminDeliveryPaymentController::class,
+    'bulkSettle',
+]);
+
+Route::get('/delivery-payments', [
+    AdminDeliveryPaymentController::class,
+    'index',
+]);
+
+Route::get('/delivery-payments/{payment}', [
+    AdminDeliveryPaymentController::class,
+    'show',
+]);
+
+Route::patch('/delivery-payments/{payment}/settle', [
+    AdminDeliveryPaymentController::class,
+    'settle',
+]);
+
+
+        // =================================
+        // ADMIN DELIVERY PARTNER EARNINGS
+        // =================================
+
+        Route::get('/delivery-earnings/summary', [
+            AdminDeliveryPartnerEarningController::class,
+            'summary',
+        ]);
+
+        Route::get('/delivery-earnings/settings', [
+            AdminDeliveryPartnerEarningController::class,
+            'settings',
+        ]);
+
+        Route::put('/delivery-earnings/settings/{setting}', [
+            AdminDeliveryPartnerEarningController::class,
+            'updateSetting',
+        ]);
+
+        Route::post('/delivery-earnings/bulk-pay', [
+            AdminDeliveryPartnerEarningController::class,
+            'bulkPay',
+        ]);
+
+        Route::get('/delivery-earnings', [
+            AdminDeliveryPartnerEarningController::class,
+            'index',
+        ]);
+
+        Route::get('/delivery-earnings/{earning}', [
+            AdminDeliveryPartnerEarningController::class,
+            'show',
+        ])->whereNumber('earning');
+
+        Route::patch('/delivery-earnings/{earning}/incentive', [
+            AdminDeliveryPartnerEarningController::class,
+            'updateIncentive',
+        ])->whereNumber('earning');
+
+        Route::patch('/delivery-earnings/{earning}/pay', [
+            AdminDeliveryPartnerEarningController::class,
+            'pay',
+        ])->whereNumber('earning');
 
         // =================================
         // CUSTOMERS
@@ -497,6 +678,7 @@ Route::prefix('admin')->group(function () {
             AdminSubscriptionController::class,
             'updateStatus',
         ]);
+        Route::get('/subscriptions/{subscription}/details', [\App\Http\Controllers\Api\AdminSubscriptionDetailsController::class, 'show'])->whereNumber('subscription')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureAdmin::class]);
 
 
         // =================================
@@ -574,3 +756,7 @@ Route::prefix('admin')->group(function () {
     });
 
 });
+
+require __DIR__ . '/home_promotions.php';
+
+require __DIR__ . '/delivery_location.php';

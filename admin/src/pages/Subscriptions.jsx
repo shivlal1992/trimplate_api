@@ -1,710 +1,118 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarCheck, Clock3, CheckCircle2, XCircle, RefreshCw, Search, Eye, CalendarRange } from 'lucide-react';
+import { getAdminSubscriptions, getSubscriptionStatistics } from '../api/api';
+import { records, dateText, money, statusText, errorText, bookedName, bookedPhone } from './subscriptionHelpers';
+import './SubscriptionWorkspace.css';
 
-import { useCallback, useEffect, useState } from 'react';
-
-import {
-  CalendarCheck,
-  Clock3,
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
-
-import {
-  getAdminSubscriptions,
-  getSubscriptionStatistics,
-  updateSubscriptionStatus,
-} from '../api/api';
-
-// ==========================================
-// COLORS
-// ==========================================
-
-const green = '#008747';
-
-const statusColors = {
-  pending: '#e49a12',
-  active: '#008747',
-  completed: '#2563eb',
-  expired: '#64748b',
-  cancelled: '#dc2626',
-  canceled: '#dc2626',
-};
-
-// ==========================================
-// HELPERS
-// ==========================================
-
-function money(value) {
-  return `₹${Number(value || 0).toFixed(2)}`;
+function readMealPreferences(value) {
+  try {
+    const result = typeof value === 'string' ? JSON.parse(value) : value;
+    return Array.isArray(result) ? result : [];
+  } catch { return []; }
 }
-
-function date(value) {
-  if (!value) return '-';
-
-  const raw = String(value).slice(0, 10);
-  const parts = raw.split('-');
-
-  if (parts.length !== 3) return raw;
-
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
-}
-
-function getErrorMessage(err) {
-  return (
-    err.response?.data?.message ||
-    err.message ||
-    'Request failed'
-  );
-}
-
-function extractSubscriptions(response) {
-  const result = response.data;
-  const raw = result?.data;
-
-  if (Array.isArray(raw)) {
-    return raw;
-  }
-
-  if (Array.isArray(raw?.data)) {
-    return raw.data;
-  }
-
-  throw new Error('Invalid subscriptions response');
-}
-
-// ==========================================
-// MAIN COMPONENT
-// ==========================================
 
 export default function Subscriptions() {
   const [subscriptions, setSubscriptions] = useState([]);
-  const [stats, setStats] = useState({});
-
-  const [loading, setLoading] = useState(true);
-  const [savingId, setSavingId] = useState(null);
-
+  const [stats, setStats] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
-
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [statsError, setStatsError] = useState('');
+  const requestId = useRef(0);
 
-  // ========================================
-  // LOAD SUBSCRIPTIONS AND STATISTICS
-  // ========================================
-
-  const loadData = useCallback(async () => {
+  const load = useCallback(async () => {
+    const version = ++requestId.current;
     setLoading(true);
     setError('');
-
+    setStatsError('');
+    const [list, summary] = await Promise.allSettled([getAdminSubscriptions(), getSubscriptionStatistics()]);
+    if (requestId.current !== version) return;
     try {
-      const [listResult, statsResult] = await Promise.all([
-        getAdminSubscriptions(),
-        getSubscriptionStatistics(),
-      ]);
-
-      const records = extractSubscriptions(listResult);
-
-      setSubscriptions(records);
-
-      setStats(statsResult.data?.data || {});
+      if (list.status === 'rejected') throw list.reason;
+      setSubscriptions(records(list.value));
     } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
+      setSubscriptions([]);
+      setError(errorText(err, 'Unable to load subscriptions. Please retry.'));
     }
+    if (summary.status === 'fulfilled' && summary.value.data?.data) {
+      setStats(summary.value.data.data);
+    } else {
+      setStats(null);
+      setStatsError('Subscription statistics are unavailable.');
+    }
+    setLoading(false);
   }, []);
 
-  // ========================================
-  // INITIAL LOAD
-  // ========================================
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    load();
+    return () => { requestId.current++; };
+  }, [load]);
 
-  // ========================================
-  // UPDATE SUBSCRIPTION STATUS
-  // ========================================
-
-  async function updateStatus(id, status) {
-    const confirmed = window.confirm(
-      `Change subscription #${id} to ${status.toUpperCase()}?`
-    );
-
-    if (!confirmed) return;
-
-    setSavingId(id);
-    setError('');
-    setMessage('');
-
-    try {
-      await updateSubscriptionStatus(id, status);
-
-      await loadData();
-
-      setMessage(
-        `Subscription #${id} updated successfully`
-      );
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  // ========================================
-  // SEARCH AND STATUS FILTER
-  // ========================================
-
-  const filtered = subscriptions.filter((item) => {
-    const status = String(
-      item.status || ''
-    ).toLowerCase();
-
-    const matchesStatus =
-      filter === 'all' ||
-      status === filter ||
-      (filter === 'cancelled' && status === 'canceled');
-
-    const text = [
-      item.id,
-      item.customer_name,
-      item.customer_phone,
-      item.plan_name,
-      item.menu_type,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    return (
-      matchesStatus &&
-      text.includes(search.toLowerCase().trim())
-    );
+  const query = search.trim().toLowerCase();
+  const filtered = subscriptions.filter(item => {
+    const status = String(item.status || '').toLowerCase();
+    return (filter === 'all' || filter === status || (filter === 'cancelled' && status === 'canceled')) &&
+      [item.id, bookedName(item), bookedPhone(item), item.customer_phone, item.plan_name, item.menu_type]
+        .join(' ').toLowerCase().includes(query);
   });
-
-  // ========================================
-  // DASHBOARD STATISTICS
-  // ========================================
-
   const summary = [
-    {
-      label: 'Total Subscriptions',
-      value: stats.total ?? 0,
-      icon: CalendarCheck,
-    },
-    {
-      label: 'Pending',
-      value: stats.pending ?? 0,
-      icon: Clock3,
-    },
-    {
-      label: 'Active',
-      value: stats.active ?? 0,
-      icon: CheckCircle2,
-    },
-    {
-      label: 'Completed',
-      value: stats.completed ?? 0,
-      icon: CheckCircle2,
-    },
-    {
-      label: 'Cancelled',
-      value: stats.cancelled ?? 0,
-      icon: XCircle,
-    },
+    ['Total Subscriptions', 'total', CalendarCheck, 'green'],
+    ['Pending', 'pending', Clock3, 'amber'],
+    ['Active', 'active', CheckCircle2, 'green'],
+    ['Completed', 'completed', CheckCircle2, 'blue'],
+    ['Expired', 'expired', CalendarRange, 'slate'],
+    ['Cancelled', 'cancelled', XCircle, 'red'],
   ];
 
-  // ========================================
-  // COMMON CARD STYLE
-  // ========================================
-
-  const cardStyle = {
-    background: '#fff',
-    border: '1px solid #dce7df',
-    borderRadius: 14,
-    padding: 20,
-  };
-
-  // ========================================
-  // UI
-  // ========================================
-
   return (
-    <main
-      style={{
-        padding: 32,
-        background: '#f5f8f5',
-        minHeight: '100vh',
-      }}
-    >
-      {/* ===================================
-          PAGE HEADER
-      =================================== */}
-
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 28,
-            }}
-          >
-            Subscription Management
-          </h1>
-
-          <p style={{ color: '#64748b' }}>
-            Manage TrimPlate customer subscriptions
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading || savingId !== null}
-          style={{
-            ...cardStyle,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            color: green,
-          }}
-        >
-          <RefreshCw size={18} />
-
-          {loading ? 'Refreshing...' : 'Refresh'}
-        </button>
+    <main className="content tp-subscriptions-page">
+      <div className="page-heading">
+        <div><h1>Subscription Management</h1><p>Manage customer subscriptions and daily meal deliveries</p></div>
+        <button type="button" className="outline-btn" onClick={load} disabled={loading}><RefreshCw size={16} /> {loading ? 'Refreshing…' : 'Refresh'}</button>
       </div>
-
-      {/* ===================================
-          STATISTICS CARDS
-      =================================== */}
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(170px, 1fr))',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        {summary.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <div
-              key={item.label}
-              style={cardStyle}
-            >
-              <Icon
-                size={26}
-                color={green}
-              />
-
-              <p
-                style={{
-                  color: '#64748b',
-                  fontSize: 13,
-                }}
-              >
-                {item.label}
-              </p>
-
-              <h2 style={{ margin: 0 }}>
-                {item.value}
-              </h2>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ===================================
-          ERROR MESSAGE
-      =================================== */}
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            color: '#dc2626',
-            background: '#fef2f2',
-            padding: 14,
-            borderRadius: 8,
-            marginBottom: 16,
-          }}
-        >
-          {error}
+      {statsError && <div className="tp-sub-note" role="status">{statsError}</div>}
+      <section className="tp-sub-stats" aria-label="Subscription statistics">
+        {summary.map(([label, key, Icon, tone]) => (
+          <article className={'tp-sub-stat tp-sub-tone-' + tone} key={key}>
+            <div><span className="tp-sub-stat-icon"><Icon size={18} /></span><span>{label}</span></div>
+            <strong>{stats?.[key] ?? '—'}</strong>
+          </article>
+        ))}
+      </section>
+      {error && <div className="error-box" role="alert">{error}</div>}
+      <section className="panel tp-sub-panel">
+        <div className="tp-sub-panel-heading">
+          <div><h2>Customer Subscriptions</h2><p>{filtered.length} matching subscription{filtered.length === 1 ? '' : 's'}</p></div>
         </div>
-      )}
-
-      {/* ===================================
-          SUCCESS MESSAGE
-      =================================== */}
-
-      {message && (
-        <div
-          role="status"
-          style={{
-            color: green,
-            background: '#e5f3e8',
-            padding: 14,
-            borderRadius: 8,
-            marginBottom: 16,
-          }}
-        >
-          {message}
-        </div>
-      )}
-
-      {/* ===================================
-          SUBSCRIPTIONS TABLE
-      =================================== */}
-
-      <section style={cardStyle}>
-        <h2 style={{ marginTop: 0 }}>
-          Customer Subscriptions
-        </h2>
-
-        {/* SEARCH AND FILTER */}
-
-        <div
-          style={{
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-            marginBottom: 20,
-          }}
-        >
-          <div
-            style={{
-              position: 'relative',
-              flex: '1 1 260px',
-            }}
-          >
-            <Search
-              size={18}
-              style={{
-                position: 'absolute',
-                left: 12,
-                top: 13,
-                color: '#64748b',
-              }}
-            />
-
-            <input
-              type="text"
-              value={search}
-              onChange={(e) =>
-                setSearch(e.target.value)
-              }
-              placeholder="Search customer, phone, plan..."
-              style={{
-                width: '100%',
-                padding: '12px 12px 12px 40px',
-                border: '1px solid #dce7df',
-                borderRadius: 8,
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          <select
-            value={filter}
-            onChange={(e) =>
-              setFilter(e.target.value)
-            }
-            style={{
-              padding: 12,
-              border: '1px solid #dce7df',
-              borderRadius: 8,
-            }}
-          >
-            <option value="all">
-              All Status
-            </option>
-
-            <option value="pending">
-              Pending
-            </option>
-
-            <option value="active">
-              Active
-            </option>
-
-            <option value="completed">
-              Completed
-            </option>
-
-            <option value="expired">
-              Expired
-            </option>
-
-            <option value="cancelled">
-              Cancelled
-            </option>
+        <div className="toolbar tp-sub-toolbar">
+          <label className="search-field">
+            <Search size={18} aria-hidden="true" />
+            <input type="search" aria-label="Search subscriptions" placeholder="Search customer, phone, plan or ID…" value={search} onChange={e => setSearch(e.target.value)} />
+          </label>
+          <select aria-label="Filter subscription status" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="all">All Statuses</option>
+            {['pending', 'active', 'completed', 'expired', 'cancelled'].map(s => <option value={s} key={s}>{statusText(s)}</option>)}
           </select>
         </div>
-
-        {/* TABLE */}
-
-        <div style={{ overflowX: 'auto' }}>
-          <table
-            style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              textAlign: 'left',
-              minWidth: 1050,
-            }}
-          >
-            <thead
-              style={{
-                background: '#edf4ef',
-              }}
-            >
-              <tr>
-                {[
-                  'ID',
-                  'Customer',
-                  'Phone',
-                  'Plan',
-                  'Menu',
-                  'Duration',
-                  'Persons',
-                  'Start Date',
-                  'End Date',
-                  'Amount',
-                  'Status',
-                  'Action',
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    style={{
-                      padding: 13,
-                      fontSize: 13,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
+        <div className="table-scroll tp-sub-scroll">
+          <table className="tp-sub-table">
+            <thead><tr>{['Subscription', 'Customer', 'Menu / Duration', 'Validity', 'Amount', 'Status', 'Action'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={12}
-                    style={{
-                      padding: 30,
-                      textAlign: 'center',
-                    }}
-                  >
-                    Loading subscriptions...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={12}
-                    style={{
-                      textAlign: 'center',
-                      padding: 40,
-                      color: '#64748b',
-                    }}
-                  >
-                    No subscriptions found
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((item) => {
-                  const status = String(
-                    item.status || 'pending'
-                  ).toLowerCase();
-
-                  const closed = [
-                    'completed',
-                    'expired',
-                    'cancelled',
-                    'canceled',
-                  ].includes(status);
-
-                  const persons =
-                    item.persons ??
-                    item.quantity ??
-                    1;
-
-                  const amount =
-                    item.total_amount ??
-                    item.total ??
-                    item.amount ??
-                    Number(item.plan_price || 0) *
-                      Number(persons);
-
-                  return (
-                    <tr
-                      key={item.id}
-                      style={{
-                        borderBottom:
-                          '1px solid #e5e7eb',
-                      }}
-                    >
-                      {/* ID */}
-
-                      <td style={{ padding: 12 }}>
-                        #{item.id}
-                      </td>
-
-                      {/* CUSTOMER */}
-
-                      <td style={{ padding: 12 }}>
-                        {item.customer_name || '-'}
-                      </td>
-
-                      {/* PHONE */}
-
-                      <td style={{ padding: 12 }}>
-                        {item.customer_phone || '-'}
-                      </td>
-
-                      {/* PLAN */}
-
-                      <td style={{ padding: 12 }}>
-                        {item.plan_name || '-'}
-                      </td>
-
-                      {/* MENU TYPE */}
-
-                      <td style={{ padding: 12 }}>
-                        {String(
-                          item.menu_type || '-'
-                        ).toUpperCase()}
-                      </td>
-
-                      {/* DURATION */}
-
-                      <td style={{ padding: 12 }}>
-                        {item.plan_duration ?? 0} Days
-                      </td>
-
-                      {/* PERSONS */}
-
-                      <td style={{ padding: 12 }}>
-                        {persons}
-                      </td>
-
-                      {/* START DATE */}
-
-                      <td style={{ padding: 12 }}>
-                        {date(item.start_date)}
-                      </td>
-
-                      {/* END DATE */}
-
-                      <td style={{ padding: 12 }}>
-                        {date(item.end_date)}
-                      </td>
-
-                      {/* AMOUNT */}
-
-                      <td
-                        style={{
-                          padding: 12,
-                          fontWeight: 700,
-                          color: green,
-                        }}
-                      >
-                        {money(amount)}
-                      </td>
-
-                      {/* STATUS */}
-
-                      <td style={{ padding: 12 }}>
-                        <span
-                          style={{
-                            color:
-                              statusColors[status] ||
-                              '#64748b',
-                            background: '#f4f6f4',
-                            padding: '7px 10px',
-                            borderRadius: 20,
-                            fontWeight: 600,
-                            fontSize: 12,
-                          }}
-                        >
-                          {status.toUpperCase()}
-                        </span>
-                      </td>
-
-                      {/* UPDATE STATUS */}
-
-                      <td style={{ padding: 12 }}>
-                        <select
-                          value={status}
-                          disabled={
-                            closed ||
-                            savingId !== null ||
-                            loading
-                          }
-                          onChange={(e) =>
-                            updateStatus(
-                              item.id,
-                              e.target.value
-                            )
-                          }
-                          style={{
-                            padding: 8,
-                            borderRadius: 7,
-                            border:
-                              '1px solid #d1d5db',
-                            cursor:
-                              closed || savingId !== null
-                                ? 'not-allowed'
-                                : 'pointer',
-                            background: '#fff',
-                          }}
-                        >
-                          <option value={status}>
-                            {savingId === item.id
-                              ? 'SAVING...'
-                              : status.toUpperCase()}
-                          </option>
-
-                          {[
-                            'pending',
-                            'active',
-                            'completed',
-                            'cancelled',
-                          ]
-                            .filter(
-                              (s) => s !== status
-                            )
-                            .map((s) => (
-                              <option
-                                key={s}
-                                value={s}
-                              >
-                                {s.toUpperCase()}
-                              </option>
-                            ))}
-                        </select>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+              {loading ? <tr><td colSpan={7} className="tp-sub-empty">Loading subscriptions…</td></tr> :
+                !filtered.length ? <tr><td colSpan={7} className="tp-sub-empty">{error ? 'Unable to load subscriptions.' : 'No subscriptions found.'}</td></tr> :
+                filtered.map(item => (
+                  <tr key={item.id}>
+                    <td><strong>#{item.id}</strong><small>{item.plan_name || '—'}</small></td>
+                    <td><strong>{bookedName(item)}</strong><small>{bookedPhone(item)}</small></td>
+                    <td><strong className="tp-sub-menu-type">{item.menu_type || '—'}</strong>{readMealPreferences(item.meal_preferences).map(m => <small key={m.meal_id} style={{display:"block", marginTop:4}}>{m.category}: {m.name}</small>)}<small>{item.plan_duration ? item.plan_duration + ' days' : '—'} · {item.persons ?? item.quantity ?? 1} person(s)</small></td>
+                    <td><span className="tp-sub-nowrap">{dateText(item.start_date)}</span><small className="tp-sub-nowrap">to {dateText(item.end_date)}</small></td>
+                    <td className="tp-sub-nowrap"><strong className="amount-text">{money(item.total_amount ?? item.total ?? item.amount ?? (item.plan_price != null ? Number(item.plan_price) * Number(item.persons ?? item.quantity ?? 1) : null))}</strong></td>
+                    <td><span className={'tp-sub-status tp-sub-status-' + (item.status || 'unknown')}>{statusText(item.status)}</span></td>
+                    <td><Link className="tp-sub-view" to={'/subscriptions/' + item.id}><Eye size={16} aria-hidden="true" /> View Details</Link></td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>

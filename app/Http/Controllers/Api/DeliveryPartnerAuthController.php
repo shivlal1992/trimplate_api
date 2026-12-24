@@ -17,165 +17,52 @@ class DeliveryPartnerAuthController extends Controller
     public function sendOtp(Request $request)
     {
         $data = $request->validate([
-            'phone' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
         ]);
-
-        $partner = DeliveryPartner::where('phone', $data['phone'])
-            ->where('is_active', true)
-            ->first();
-
+        $partner = DeliveryPartner::where('phone', $data['phone'])->where('is_active', true)->first();
         if (!$partner) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No active delivery partner found.',
-            ], 403);
+            return response()->json(['success' => false, 'message' => 'No active delivery partner found.'], 403);
         }
-
-        $key = 'otp-send:' . $data['phone'];
-
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Too many requests. Try later.',
-            ], 429);
-        }
-
-        RateLimiter::hit($key, 600);
-
-        $otp = (string) random_int(100000, 999999);
-
-        DB::transaction(function () use ($data, $otp) {
-            PhoneOtp::where('phone', $data['phone'])->delete();
-
-            PhoneOtp::create([
-                'phone' => $data['phone'],
-                'otp_hash' => Hash::make($otp),
-                'expires_at' => now()->addMinutes(5),
-                'attempts' => 0,
-            ]);
-        });
-
-        // Development only: no SMS provider is configured yet.
-        return response()->json([
-            'success' => true,
-            'message' => 'OTP generated successfully.',
-            'expires_in' => 300,
-            'dev_otp' => app()->environment('local')
-                ? $otp
-                : null,
-        ]);
+        return \App\Services\LoginSmsOtpService::issue($data['phone'], 'delivery-partner', (string) $request->ip());
     }
 
     public function verifyOtp(Request $request)
     {
         $data = $request->validate([
-            'phone' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
             'otp' => ['required', 'digits:6'],
         ]);
+        $error = \App\Services\LoginSmsOtpService::allowVerify($data['phone'], (string) $request->ip());
+        if ($error) return $error;
 
-        $key = 'otp-verify:' . $data['phone'];
-
-        if (RateLimiter::tooManyAttempts($key, 10)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Too many verification attempts.',
-            ], 429);
-        }
-
-        RateLimiter::hit($key, 600);
-
-        $partner = DeliveryPartner::where('phone', $data['phone'])
-            ->where('is_active', true)
-            ->first();
-
-        if (!$partner) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Delivery partner is not active.',
-            ], 403);
-        }
-
-        $record = PhoneOtp::where('phone', $data['phone'])->first();
-
-        if (!$record || $record->expires_at->isPast()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'OTP expired or not found.',
-            ], 422);
-        }
-
-        if ($record->attempts >= 5) {
-            $record->delete();
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Maximum OTP attempts exceeded.',
-            ], 422);
-        }
-
-        if (!Hash::check($data['otp'], $record->otp_hash)) {
-            $record->increment('attempts');
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid OTP.',
-            ], 422);
-        }
-
-        $user = DB::transaction(function () use ($data, $partner) {
-            $lockedPartner = DeliveryPartner::whereKey($partner->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (!$lockedPartner->is_active) {
-                abort(403, 'Delivery partner is not active.');
+        return DB::transaction(function () use ($data) {
+            $lockedPartner = DeliveryPartner::where('phone', $data['phone'])
+                ->where('is_active', true)->lockForUpdate()->first();
+            if (!$lockedPartner) {
+                return response()->json(['success' => false, 'message' => 'Delivery partner is not active.'], 403);
             }
-
-            $user = User::firstOrCreate(
-                ['phone' => $data['phone']],
-                [
-                    'name' => $lockedPartner->name,
-                    'password' => Str::random(40),
-                ]
+            $error = \App\Services\LoginSmsOtpService::consume(
+                $data['phone'], 'delivery-partner', (string) $data['otp']
             );
+            if ($error) return $error;
 
-            if (
-                $lockedPartner->user_id !== null &&
-                (int) $lockedPartner->user_id !== (int) $user->id
-            ) {
+            $user = User::firstOrCreate(['phone' => $data['phone']], [
+                'name' => $lockedPartner->name, 'password' => Str::random(40),
+            ]);
+            if ($lockedPartner->user_id !== null && (int) $lockedPartner->user_id !== (int) $user->id) {
                 abort(403, 'Partner is linked to another account.');
             }
-
-            $linkedElsewhere = DeliveryPartner::where('user_id', $user->id)
-                ->where('id', '!=', $lockedPartner->id)
-                ->exists();
-
-            if ($linkedElsewhere) {
+            if (DeliveryPartner::where('user_id', $user->id)->where('id', '!=', $lockedPartner->id)->exists()) {
                 abort(403, 'Account is linked to another partner.');
             }
-
             $lockedPartner->user_id = $user->id;
             $lockedPartner->save();
-
-            PhoneOtp::where('phone', $data['phone'])->delete();
-
-            return $user;
+            $token = $user->createToken('flutter-delivery-partner', ['delivery-partner'])->plainTextToken;
+            return response()->json([
+                'success' => true, 'message' => 'Delivery partner login successful.',
+                'token' => $token, 'user' => $user, 'delivery_partner' => $user->deliveryPartner,
+            ])->header('Cache-Control', 'no-store');
         });
-
-        RateLimiter::clear($key);
-
-        $token = $user->createToken(
-            'flutter-delivery-partner',
-            ['delivery-partner']
-        )->plainTextToken;
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Delivery partner login successful.',
-            'token' => $token,
-            'user' => $user,
-            'delivery_partner' => $user->deliveryPartner,
-        ]);
     }
 
     public function profile(Request $request)

@@ -1,0 +1,17 @@
+.home-promotions{margin:36px 0 52px}
+.offer-banner{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:stretch;background:linear-gradient(112deg,#f4ead6,#f4f1e5 58%,#e4efdf);border:1px solid #e7e1d1;border-radius:22px;overflow:hidden;min-height:240px}
+.offer-info{padding:clamp(22px,4vw,42px);align-self:center;min-width:0}
+.offer-info h3{font-size:clamp(25px,3.5vw,41px);line-height:1.12;margin:0 0 12px;letter-spacing:-.6px;overflow-wrap:anywhere}
+.offer-info p{margin:8px 0;overflow-wrap:anywhere}
+.offer-info .offer-price{margin:14px 0 18px;color:#17352a}
+.offer-price strong{font-size:23px;color:var(--green)}
+.offer-photo{position:relative;min-height:240px;overflow:hidden}
+.offer-photo .photo{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.offer-photo .placeholder{background:radial-gradient(ellipse,#fbf8eb,#dcead8)}
+.offer-photo .placeholder img{max-height:220px}
+.weekly-note{margin:-13px 0 20px;font-size:14px}
+.weekly-grid .weekly-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:650px){.offer-banner{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:190px}.offer-info{padding:18px}.offer-info h3{font-size:24px}.offer-info p{font-size:13px}.offer-photo{min-height:190px}.offer-info .btn{padding:10px 12px;font-size:14px}.offer-price strong{font-size:18px}.weekly-grid .add{font-size:13px;padding-inline:8px}}
+@media(max-width:420px){.offer-banner{grid-template-columns:1fr}.offer-photo{min-height:145px;max-height:145px}.offer-photo .placeholder img{max-height:122px}}
+
+.regular-price{color:#69766d;font-size:.85rem;font-weight:500;margin-right:.35rem}.offer-saving{color:#06783e;font-size:.85rem;font-weight:700;margin:6px 0}.offer-grid .card{border-color:#d7e9d1}.offer-grid .cardbody{background:linear-gradient(#fff,#fbf8ed)}

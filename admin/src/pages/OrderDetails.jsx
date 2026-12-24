@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -18,11 +17,14 @@ import {
   assignDeliveryPartner,
 } from '../api/api';
 
+const isTrue = value => value === true || value === 1 || value === '1';
+const isAvailable = partner => isTrue(partner?.is_active) && isTrue(partner?.is_available);
+
 const transitions = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['preparing', 'cancelled'],
   preparing: ['out_for_delivery', 'cancelled'],
-  out_for_delivery: ['delivered'],
+  out_for_delivery: [],
   delivered: [],
   cancelled: [],
 };
@@ -165,8 +167,8 @@ export default function OrderDetails() {
       (partner) => String(partner.id) === partnerId
     );
 
-    if (!selectedPartner?.is_active) {
-      setError('Please select an active delivery partner.');
+    if (!isAvailable(selectedPartner)) {
+      setError('Please select an active, online delivery partner.');
       return;
     }
 
@@ -242,9 +244,7 @@ export default function OrderDetails() {
     'out_for_delivery',
   ].includes(order.status);
 
-  const activePartners = partners.filter(
-    (partner) => partner.is_active
-  );
+  const activePartners = partners.filter(isAvailable);
 
   const assignedPartner =
     order.delivery_partner ||
@@ -409,7 +409,7 @@ export default function OrderDetails() {
           </div>
         ) : (
           <p className="final-status-message">
-            This order has reached its final status.
+            {order.status === 'out_for_delivery' ? 'Delivery partner must verify OTP to complete delivery.' : 'This order has reached its final status.'}
           </p>
         )}
       </section>
@@ -422,7 +422,7 @@ export default function OrderDetails() {
         </h2>
 
         <p className="section-description">
-          Assign an active delivery partner to this order.
+          Assign an active, online delivery partner to this order.
         </p>
 
         {assignedPartner ? (
@@ -461,6 +461,9 @@ export default function OrderDetails() {
           <div className="error-box">{partnerError}</div>
         )}
 
+        {canAssign && activePartners.length === 0 && !partnerError && (
+          <p className="section-description">No online delivery partners available. Refresh to check again.</p>
+        )}
         {canAssign ? (
           <div className="status-editor">
             <select
@@ -472,12 +475,17 @@ export default function OrderDetails() {
                 Select Delivery Partner
               </option>
 
+              {order.delivery_partner_id != null && !activePartners.some(p => String(p.id) === String(order.delivery_partner_id)) && (
+                <option value={String(order.delivery_partner_id)} disabled>
+                  {assignedPartner?.name || `Partner #${order.delivery_partner_id}`} (Current assignment - unavailable)
+                </option>
+              )}
               {activePartners.map((partner) => (
                 <option
                   key={partner.id}
                   value={String(partner.id)}
                 >
-                  {partner.name} - {partner.phone}
+                  {partner.name} - {partner.phone} (Online)
                   {partner.vehicle_type
                     ? ` (${partner.vehicle_type})`
                     : ''}
@@ -491,6 +499,7 @@ export default function OrderDetails() {
               disabled={
                 !partnerId ||
                 assignmentUnchanged ||
+                !activePartners.some(p => String(p.id) === partnerId) ||
                 assigning ||
                 saving
               }

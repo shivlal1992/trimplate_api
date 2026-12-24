@@ -1,0 +1,457 @@
+
+/* ==========================================
+   CASH SETTLEMENT PAGE
+========================================== */
+
+.cash-settlement {
+  --cash-green: #008747;
+  --cash-dark: #173d29;
+  --cash-light: #e8f5ed;
+  --cash-border: #dce6df;
+  --cash-orange: #b45309;
+  --cash-red: #dc2626;
+}
+
+.cash-settlement .panel {
+  margin-bottom: 20px;
+  padding: 20px;
+  border: 1px solid var(--cash-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+/* ==========================================
+   HEADER ACTIONS
+========================================== */
+
+.cash-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cash-header-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* ==========================================
+   EXPORT BUTTONS
+========================================== */
+
+.cash-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.cash-export-btn.pdf {
+  color: #c62828;
+  background: #fff1f1;
+  border: 1px solid #f4caca;
+}
+
+.cash-export-btn.pdf:hover:not(:disabled) {
+  background: #ffe1e1;
+}
+
+.cash-export-btn.excel {
+  color: #008747;
+  background: #e8f5ed;
+  border: 1px solid #b9dfc8;
+}
+
+.cash-export-btn.excel:hover:not(:disabled) {
+  background: #d5efdf;
+}
+
+.cash-export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   SUMMARY CARDS
+========================================== */
+
+.cash-stat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 135px;
+}
+
+.cash-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.cash-stat-icon.green {
+  background: #e5f4eb;
+  color: #008747;
+}
+
+.cash-stat-icon.orange {
+  background: #fff1df;
+  color: #b45309;
+}
+
+.cash-stat-card.green strong {
+  color: #008747;
+}
+
+.cash-stat-card.orange strong {
+  color: #b45309;
+}
+
+/* ==========================================
+   FILTERS
+========================================== */
+
+.cash-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.cash-filters label,
+.cash-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  color: #17251d;
+  font-weight: 500;
+}
+
+.cash-filters input,
+.cash-filters select,
+.cash-dialog textarea {
+  padding: 11px 12px;
+  border: 1px solid #ccd8d0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #17251d;
+  font: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.cash-filters input:focus,
+.cash-filters select:focus,
+.cash-dialog textarea:focus {
+  border-color: #008747;
+  box-shadow: 0 0 0 3px rgba(0, 135, 71, 0.08);
+}
+
+.cash-filters input[type="date"] {
+  min-width: 150px;
+}
+
+.cash-filters select {
+  min-width: 125px;
+}
+
+.cash-filters button {
+  min-height: 43px;
+}
+
+.cash-export-hint {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #edf2ee;
+  font-size: 12px;
+  color: #6b7c70;
+  line-height: 1.6;
+}
+
+/* ==========================================
+   COLLECTION TABLE
+========================================== */
+
+.cash-settlement .table-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.cash-settlement table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cash-settlement table th {
+  background: #eaf4ed;
+  color: #355b45;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  padding: 15px 12px;
+}
+
+.cash-settlement table td {
+  padding: 16px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid #edf2ee;
+  font-size: 14px;
+}
+
+.cash-settlement table tbody tr:hover {
+  background: #f8fbf9;
+}
+
+.cash-settlement table input[type="checkbox"] {
+  accent-color: #008747;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.cash-order-link {
+  color: #008747;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cash-order-link:hover {
+  text-decoration: underline;
+}
+
+.cash-amount {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cash-remarks {
+  min-width: 100px;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   SETTLEMENT STATUS
+========================================== */
+
+.cash-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-transform: capitalize;
+  background: #e2f3e8;
+  color: #008747;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cash-status.pending {
+  background: #fff1df;
+  color: #a65300;
+}
+
+.cash-status.settled {
+  background: #e2f3e8;
+  color: #008747;
+}
+
+.cash-completed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #008747;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cash-pending-amount {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.cash-settled-amount {
+  color: #008747;
+  font-weight: 600;
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.cash-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cash-pagination span {
+  font-size: 14px;
+  color: #45564b;
+}
+
+.cash-empty {
+  padding: 30px !important;
+  text-align: center;
+  color: #758279;
+}
+
+/* ==========================================
+   SETTLEMENT MODAL
+========================================== */
+
+.cash-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  display: grid;
+  place-items: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.cash-dialog {
+  background: #ffffff;
+  color: #17251d;
+  border-radius: 18px;
+  padding: 26px;
+  width: min(480px, 100%);
+  box-sizing: border-box;
+  display: grid;
+  gap: 18px;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
+}
+
+.cash-dialog h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.cash-dialog p {
+  margin: 0;
+  color: #607267;
+}
+
+.cash-dialog-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #eaf6ee;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #d2e8d9;
+}
+
+.cash-dialog-amount span {
+  color: #557461;
+  font-size: 13px;
+}
+
+.cash-dialog-amount strong {
+  color: #008747;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.cash-dialog .cash-confirm-checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.6;
+}
+
+.cash-confirm-checkbox input {
+  accent-color: #008747;
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.cash-dialog textarea {
+  min-height: 95px;
+  resize: vertical;
+  width: 100%;
+}
+
+.cash-dialog .cash-pagination {
+  margin-top: 4px;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1100px) {
+  .cash-settlement .page-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .cash-header-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .cash-settlement .panel {
+    padding: 15px;
+  }
+
+  .cash-header-actions {
+    width: 100%;
+  }
+
+  .cash-header-actions button {
+    flex: 1;
+  }
+
+  .cash-filters label {
+    flex: 1 1 100%;
+  }
+
+  .cash-filters input,
+  .cash-filters select {
+    width: 100%;
+  }
+
+  .cash-filters button {
+    flex: 1;
+  }
+
+  .cash-dialog {
+    padding: 20px;
+  }
+
+  .cash-dialog h2 {
+    font-size: 20px;
+  }
+
+  .cash-dialog .cash-pagination button {
+    flex: 1;
+  }
+}

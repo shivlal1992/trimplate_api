@@ -36,7 +36,7 @@ class FoodItemController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $query->orderBy('id')->get(),
+            'data' => \App\Services\FoodOfferPricing::customerList($query->orderBy('id')->get()),
         ]);
     }
 
@@ -44,7 +44,7 @@ class FoodItemController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => $foodItem,
+            'data' => \App\Services\FoodOfferPricing::customerData($foodItem, \App\Services\FoodOfferPricing::activeOffers()),
         ]);
     }
 }

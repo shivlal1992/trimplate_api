@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliveryPartner;
 use App\Models\Subscription;
 use App\Models\SubscriptionDelivery;
 use App\Services\SubscriptionDeliveryScheduler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class AdminSubscriptionDeliveryController extends Controller
@@ -23,6 +25,7 @@ class AdminSubscriptionDeliveryController extends Controller
     ) {
         $filters = $request->validate([
             'date' => 'nullable|date_format:Y-m-d',
+
             'status' => [
                 'nullable',
                 Rule::in([
@@ -35,11 +38,13 @@ class AdminSubscriptionDeliveryController extends Controller
                     'cancelled',
                 ]),
             ],
-        ]);
 
-        // Generate any missing deliveries for
-        // subscriptions that are already active.
-        // Existing delivery records are preserved.
+            'delivery_partner_id' => [
+                'nullable',
+                'integer',
+                'exists:delivery_partners,id',
+            ],
+        ]);
 
         try {
             Subscription::where('status', 'active')
@@ -65,7 +70,8 @@ class AdminSubscriptionDeliveryController extends Controller
             'subscription.plan',
             'subscription.user',
             'deliveryPartner',
-        ])->orderBy('delivery_date');
+        ])->orderBy('delivery_date')
+          ->orderBy('id');
 
         if (!empty($filters['date'])) {
             $query->whereDate(
@@ -81,9 +87,17 @@ class AdminSubscriptionDeliveryController extends Controller
             );
         }
 
+        if (!empty($filters['delivery_partner_id'])) {
+            $query->where(
+                'delivery_partner_id',
+                $filters['delivery_partner_id']
+            );
+        }
+
         return response()->json([
             'success' => true,
-            'data' => $query->paginate(30),
+            'data' => $query->paginate(30)
+                ->withQueryString(),
         ]);
     }
 
@@ -149,6 +163,7 @@ class AdminSubscriptionDeliveryController extends Controller
             'delivery_partner_id' => [
                 'sometimes',
                 'nullable',
+                'integer',
                 'exists:delivery_partners,id',
             ],
 
@@ -160,30 +175,150 @@ class AdminSubscriptionDeliveryController extends Controller
             ],
         ]);
 
-        // Prevent modification of completed
-        // or cancelled delivery records.
+        $updatedDelivery = DB::transaction(function () use (
+            $delivery,
+            $data
+        ) {
+            $partner = null;
 
-        if (in_array($delivery->status, [
-            'delivered',
-            'cancelled',
-        ], true)) {
-            return response()->json([
-                'success' => false,
-                'message' =>
-                    'This delivery is already closed.',
-            ], 422);
-        }
+            if (
+                array_key_exists('delivery_partner_id', $data) &&
+                $data['delivery_partner_id'] !== null
+            ) {
+                $partner = DeliveryPartner::whereKey(
+                    $data['delivery_partner_id']
+                )->lockForUpdate()->first();
+            }
 
-        $delivery->update($data);
+            $lockedDelivery = SubscriptionDelivery::whereKey(
+                $delivery->id
+            )->lockForUpdate()->firstOrFail();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Delivery updated successfully',
-            'data' => $delivery->fresh([
+            // Prevent changes to closed deliveries.
+            if (in_array(
+                $lockedDelivery->status,
+                ['delivered', 'cancelled'],
+                true
+            )) {
+                throw ValidationException::withMessages([
+                    'status' => [
+                        'This delivery is already closed.',
+                    ],
+                ]);
+            }
+
+            // Delivery completion must use the existing OTP flow.
+            if (($data['status'] ?? null) === 'delivered') {
+                throw ValidationException::withMessages([
+                    'status' => [
+                        'Complete this delivery using delivery OTP verification.',
+                    ],
+                ]);
+            }
+
+            // Validate new delivery partner assignment.
+            if (array_key_exists('delivery_partner_id', $data)) {
+                if ($data['delivery_partner_id'] !== null) {
+                    $isNewAssignment =
+                        (int) $lockedDelivery->delivery_partner_id !==
+                        (int) $data['delivery_partner_id'];
+
+                    if (!$partner) {
+                        throw ValidationException::withMessages([
+                            'delivery_partner_id' => [
+                                'Delivery partner not found.',
+                            ],
+                        ]);
+                    }
+
+                    if ($isNewAssignment) {
+                        if (!$partner->is_active) {
+                            throw ValidationException::withMessages([
+                                'delivery_partner_id' => [
+                                    'This delivery partner is inactive.',
+                                ],
+                            ]);
+                        }
+
+                        if (!$partner->is_available) {
+                            throw ValidationException::withMessages([
+                                'delivery_partner_id' => [
+                                    'This delivery partner is currently offline. Please select an online partner.',
+                                ],
+                            ]);
+                        }
+
+                        if (
+                            !isset($data['status']) &&
+                            $lockedDelivery->status === 'pending'
+                        ) {
+                            $data['status'] = 'assigned';
+                        }
+                    }
+                } else {
+                    // Return unassigned active deliveries to pending.
+                    if (
+                        !isset($data['status']) &&
+                        in_array(
+                            $lockedDelivery->status,
+                            [
+                                'assigned',
+                                'preparing',
+                                'out_for_delivery',
+                            ],
+                            true
+                        )
+                    ) {
+                        $data['status'] = 'pending';
+                    }
+                }
+            }
+
+            $finalPartnerId = array_key_exists(
+                'delivery_partner_id',
+                $data
+            )
+                ? $data['delivery_partner_id']
+                : $lockedDelivery->delivery_partner_id;
+
+            $finalStatus = $data['status']
+                ?? $lockedDelivery->status;
+
+            if (
+                $finalPartnerId === null &&
+                in_array(
+                    $finalStatus,
+                    [
+                        'assigned',
+                        'preparing',
+                        'out_for_delivery',
+                    ],
+                    true
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'delivery_partner_id' => [
+                        'Please assign a delivery partner first.',
+                    ],
+                ]);
+            }
+
+            $oldPartner = $lockedDelivery->delivery_partner_id;
+            $oldStatus = $lockedDelivery->status;
+            $lockedDelivery->update($data);
+            \App\Services\DeliveryPartnerNotificationService::deliveryChanged('subscription', $lockedDelivery->id, $oldPartner === null ? null : (int) $oldPartner, $lockedDelivery->delivery_partner_id === null ? null : (int) $lockedDelivery->delivery_partner_id, $oldStatus, $lockedDelivery->status);
+
+            return $lockedDelivery->fresh([
                 'subscription.plan',
                 'subscription.user',
                 'deliveryPartner',
-            ]),
+            ]);
+        }, 3);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Delivery updated successfully.',
+            'data' => $updatedDelivery,
         ]);
     }
 }

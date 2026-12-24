@@ -1,0 +1,63 @@
+.tp-subscriptions-page { color: #162c23; }
+.tp-subscriptions-page .tp-sub-stats { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+.tp-subscriptions-page .tp-sub-delivery-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.tp-subscriptions-page .tp-sub-stat { --tone:#087747; --tint:#e5f5eb; padding: 15px; border: 1px solid #dfe8e2; border-radius: 12px; background: white; box-shadow: 0 3px 9px #17352606; min-width: 0; }
+.tp-subscriptions-page .tp-sub-stat > div { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; color: #586c60; font-size: 12px; font-weight: 600; }
+.tp-subscriptions-page .tp-sub-stat-icon { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 8px; background: var(--tint); color: var(--tone); }
+.tp-subscriptions-page .tp-sub-stat strong { font-size: 25px; font-variant-numeric: tabular-nums; }
+.tp-subscriptions-page .tp-sub-tone-amber { --tone:#9c5d0a; --tint:#fff3d7; }
+.tp-subscriptions-page .tp-sub-tone-blue { --tone:#285fba; --tint:#e8f0ff; }
+.tp-subscriptions-page .tp-sub-tone-slate { --tone:#59677b; --tint:#edf1f5; }
+.tp-subscriptions-page .tp-sub-tone-red { --tone:#b93946; --tint:#fde9eb; }
+.tp-subscriptions-page .tp-sub-panel { overflow: hidden; min-width: 0; }
+.tp-subscriptions-page .tp-sub-panel-heading { padding: 20px 22px 0; }
+.tp-subscriptions-page .tp-sub-panel-heading h2, .tp-subscriptions-page .tp-sub-detail-card h2 { display: flex; gap: 10px; align-items: center; font-size: 19px; font-weight: 750; margin: 0 0 7px; letter-spacing: -.25px; }
+.tp-subscriptions-page .tp-sub-panel-heading h2 svg, .tp-subscriptions-page .tp-sub-detail-card h2 svg { color: #087747; flex-shrink: 0; }
+.tp-subscriptions-page .tp-sub-panel-heading p { font-size: 13px; color: #607169; margin: 0; }
+.tp-subscriptions-page .tp-sub-panel-actions { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.tp-subscriptions-page .tp-sub-toolbar select { text-transform: capitalize; }
+.tp-subscriptions-page .tp-sub-table { min-width: 825px; width: 100%; }
+.tp-subscriptions-page .tp-sub-table td, .tp-subscriptions-page .tp-sub-table th { padding: 14px 12px; }
+.tp-subscriptions-page .tp-sub-table td { font-size: 13px; }
+.tp-subscriptions-page .tp-sub-table th:last-child, .tp-subscriptions-page .tp-sub-table td:last-child { position: sticky; right: 0; background: white; border-left: 1px solid #edf2ee; }
+.tp-subscriptions-page .tp-sub-table th:last-child { background: #f6f9f7; }
+.tp-subscriptions-page .tp-sub-table td small, .tp-subscriptions-page .tp-sub-delivery-table td small { display: block; color: #607169; font-size: 12px; margin-top: 5px; line-height: 1.35; }
+.tp-subscriptions-page .tp-sub-view, .tp-subscriptions-page .tp-sub-back { display: inline-flex; align-items: center; gap: 7px; color: #087747; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.tp-subscriptions-page .tp-sub-view { border: 1px solid #d6e7dd; background: #f1f9f4; border-radius: 8px; padding: 9px 10px; }
+.tp-subscriptions-page .tp-sub-view:hover { background: #dff2e6; text-decoration: none; }
+.tp-subscriptions-page .tp-sub-back { margin-bottom: 13px; }
+.tp-subscriptions-page .tp-sub-nowrap { white-space: nowrap; }
+.tp-subscriptions-page .tp-sub-menu-type { text-transform: uppercase; }
+.tp-subscriptions-page .tp-sub-status { display: inline-block; border-radius: 999px; padding: 6px 10px; font-weight: 700; font-size: 11px; background: #edf1f4; color: #506174; text-transform: capitalize; white-space: nowrap; }
+.tp-subscriptions-page .tp-sub-status-active, .tp-subscriptions-page .tp-sub-status-delivered, .tp-subscriptions-page .tp-sub-status-paid, .tp-subscriptions-page .tp-sub-status-success { background: #e0f5e7; color: #087747; }
+.tp-subscriptions-page .tp-sub-status-pending, .tp-subscriptions-page .tp-sub-status-preparing { background: #fff1d8; color: #965c07; }
+.tp-subscriptions-page .tp-sub-status-completed, .tp-subscriptions-page .tp-sub-status-assigned, .tp-subscriptions-page .tp-sub-status-out_for_delivery { background: #e7efff; color: #295aba; }
+.tp-subscriptions-page .tp-sub-status-cancelled, .tp-subscriptions-page .tp-sub-status-canceled, .tp-subscriptions-page .tp-sub-status-failed { background: #fde9eb; color: #b93946; }
+.tp-subscriptions-page .tp-sub-empty { padding: 28px 18px !important; text-align: center; color: #607169; }
+.tp-subscriptions-page .tp-sub-detail-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 24px; }
+.tp-subscriptions-page .tp-sub-detail-card { padding: 22px; margin: 0; min-width: 0; }
+.tp-subscriptions-page .tp-sub-field { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 13px 0; border-bottom: 1px solid #eff3f0; font-size: 13px; }
+.tp-subscriptions-page .tp-sub-field:last-child { border-bottom: none; }
+.tp-subscriptions-page .tp-sub-field > span { color: #607169; flex-shrink: 0; }
+.tp-subscriptions-page .tp-sub-field > strong { text-align: right; overflow-wrap: anywhere; min-width: 0; font-weight: 650; }
+.tp-subscriptions-page .tp-sub-price { font-size: 21px; color: #087747; }
+.tp-subscriptions-page .tp-sub-status-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.tp-subscriptions-page .tp-sub-status-form label { display: grid; gap: 8px; flex: 1 1 150px; font-size: 13px; color: #607169; }
+.tp-subscriptions-page .tp-sub-status-form select { width: 100%; text-transform: capitalize; }
+.tp-subscriptions-page .tp-sub-note { padding: 12px 14px; margin-bottom: 12px; border-radius: 8px; background: #edf6ef; color: #315e43; font-size: 13px; line-height: 1.5; }
+.tp-subscriptions-page .tp-sub-schedule-notice { padding: 14px 22px 0; }
+.tp-subscriptions-page .tp-sub-success { display:flex; align-items:center; gap: 9px; padding: 14px 16px; margin-bottom: 14px; border-radius: 8px; background:#e3f5e9; color:#087747; font-size:14px; }
+.tp-subscriptions-page .tp-sub-delivery-table { width: 100%; min-width: 680px; }
+.tp-subscriptions-page .tp-sub-assignment { display: flex; gap: 8px; align-items: center; }
+.tp-subscriptions-page .tp-sub-assignment select { flex: 1 1 160px; max-width: 260px; min-width: 120px; padding: 10px; font-size: 13px; }
+.tp-subscriptions-page .tp-sub-assign-btn { padding: 10px 13px; font-size: 13px; white-space: nowrap; }
+@media(max-width: 1350px) { .tp-subscriptions-page .tp-sub-stats { grid-template-columns: repeat(3,minmax(0,1fr)); } .tp-subscriptions-page .tp-sub-delivery-stats { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media(max-width: 900px) { .tp-subscriptions-page .tp-sub-detail-grid { grid-template-columns: 1fr; } .tp-subscriptions-page .tp-sub-delivery-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 540px) {
+  .tp-subscriptions-page .tp-sub-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .tp-subscriptions-page .tp-sub-stat { padding: 12px; }
+  .tp-subscriptions-page .tp-sub-detail-card, .tp-subscriptions-page .tp-sub-panel-heading { padding: 16px; }
+  .tp-subscriptions-page .tp-sub-schedule-notice { padding: 0 16px; }
+  .tp-subscriptions-page .tp-sub-field { flex-direction: column; gap: 5px; }
+  .tp-subscriptions-page .tp-sub-field > strong { text-align: left; }
+}

@@ -18,129 +18,34 @@ class AuthController extends Controller
     public function sendOtp(Request $request)
     {
         $data = $request->validate([
-            'phone' => [
-                'required',
-                'regex:/^[6-9][0-9]{9}$/',
-            ],
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
         ]);
-
-        $phone = $data['phone'];
-        $key = 'otp-send:' . $phone;
-
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Too many requests. Try later.',
-            ], 429);
-        }
-
-        RateLimiter::hit($key, 600);
-
-        $otp = (string) random_int(100000, 999999);
-
-        DB::transaction(function () use ($phone, $otp) {
-            PhoneOtp::where('phone', $phone)->delete();
-
-            PhoneOtp::create([
-                'phone' => $phone,
-                'otp_hash' => Hash::make($otp),
-                'expires_at' => now()->addMinutes(5),
-                'attempts' => 0,
-            ]);
-        });
-
-        if (app()->environment('local')) {
-            Log::debug('TrimPlate development OTP', [
-                'phone' => $phone,
-                'otp' => $otp,
-            ]);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'OTP generated successfully',
-            'expires_in' => 300,
-            'dev_otp' => app()->environment('local')
-                ? $otp
-                : null,
-        ]);
+        return \App\Services\LoginSmsOtpService::issue($data['phone'], 'customer', (string) $request->ip());
     }
 
     public function verifyOtp(Request $request)
     {
         $data = $request->validate([
-            'phone' => [
-                'required',
-                'regex:/^[6-9][0-9]{9}$/',
-            ],
-            'otp' => 'required|digits:6',
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
+            'otp' => ['required', 'digits:6'],
         ]);
+        $error = \App\Services\LoginSmsOtpService::allowVerify($data['phone'], (string) $request->ip());
+        if ($error) return $error;
 
-        $key = 'otp-verify:' . $data['phone'];
+        return DB::transaction(function () use ($data) {
+            $error = \App\Services\LoginSmsOtpService::consume($data['phone'], 'customer', (string) $data['otp']);
+            if ($error) return $error;
 
-        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $user = User::firstOrCreate(['phone' => $data['phone']], [
+                'name' => 'TrimPlate User',
+                'password' => Str::random(40),
+            ]);
+            $token = $user->createToken('flutter-user', ['customer'])->plainTextToken;
             return response()->json([
-                'success' => false,
-                'message' => 'Too many verification attempts.',
-            ], 429);
-        }
-
-        RateLimiter::hit($key, 600);
-
-        $record = PhoneOtp::where(
-            'phone',
-            $data['phone']
-        )->first();
-
-        if (!$record || $record->expires_at->isPast()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'OTP expired or not found',
-            ], 422);
-        }
-
-        if ($record->attempts >= 5) {
-            $record->delete();
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Maximum OTP attempts exceeded',
-            ], 422);
-        }
-
-        if (!Hash::check($data['otp'], $record->otp_hash)) {
-            $record->increment('attempts');
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid OTP',
-            ], 422);
-        }
-
-        $user = DB::transaction(function () use ($data, $record) {
-            $record->delete();
-
-            return User::firstOrCreate(
-                ['phone' => $data['phone']],
-                [
-                    'name' => 'TrimPlate User',
-                    'password' => Str::random(40),
-                ]
-            );
+                'success' => true, 'message' => 'Login successful',
+                'token' => $token, 'user' => $user,
+            ])->header('Cache-Control', 'no-store');
         });
-
-        RateLimiter::clear($key);
-
-        $token = $user
-            ->createToken('flutter-user')
-            ->plainTextToken;
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful',
-            'token' => $token,
-            'user' => $user,
-        ]);
     }
 
     // GET /api/auth/profile

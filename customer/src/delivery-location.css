@@ -1,0 +1,10 @@
+.delivery-location{display:grid;gap:7px;margin:0 0 14px;color:inherit}
+.auth-form .delivery-location .delivery-location-trigger{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:1.5px solid #008747;background:#e5f3e8;color:#006b39;font-weight:650;padding:12px 14px;border-radius:12px;cursor:pointer}
+.auth-form .delivery-location .delivery-location-trigger:disabled{opacity:.55;cursor:wait}
+.delivery-location-icon{font-size:21px;line-height:1}
+.delivery-location small{display:block;font-size:12px;line-height:1.5;color:#647367}
+.delivery-location .delivery-location-message{font-size:13px;color:#315136;margin:3px 0}
+.delivery-location-preview{display:grid;gap:8px;padding:14px;border:1px solid #c8dfcf;border-radius:12px;background:#f5faf6;overflow-wrap:anywhere;text-align:left}
+.delivery-location-preview p{margin:0}
+.delivery-location-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.auth-form .delivery-location-actions button{width:auto;flex:0 1 auto}

@@ -12,6 +12,11 @@ import {
   deleteSpecialMenuMeal,
 } from '../api/api';
 import './SpecialMenus.css';
+import {
+  getMealCategories,
+  findMealCategory,
+  normalizeMealCategory,
+} from './mealCategories.mjs';
 
 const newMenu = {
   slug: '',
@@ -58,6 +63,8 @@ export default function SpecialMenus() {
   const [mealContext, setMealContext] = useState(null);
   const [mealForm, setMealForm] = useState(null);
   const [editingMeal, setEditingMeal] = useState(null);
+  const [customMealCategory, setCustomMealCategory] = useState(false);
+  const mealCategories = getMealCategories(menus, editingMeal?.category);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -205,14 +212,25 @@ export default function SpecialMenus() {
 
   async function saveMeal(event) {
     event.preventDefault();
+    const category = normalizeMealCategory(mealForm.category);
+
+    if (!category || category.length > 100) {
+      setError('Enter a meal category between 1 and 100 characters.');
+      return;
+    }
+
+    const payload = {
+      ...mealForm,
+      category: findMealCategory(mealCategories, category) || category,
+    };
     setBusy(true);
     setError('');
 
     try {
       if (editingMeal) {
-        await updateSpecialMenuMeal(editingMeal.id, mealForm);
+        await updateSpecialMenuMeal(editingMeal.id, payload);
       } else {
-        await createSpecialMenuMeal(mealContext.id, mealForm);
+        await createSpecialMenuMeal(mealContext.id, payload);
       }
 
       setMealForm(null);
@@ -320,6 +338,7 @@ export default function SpecialMenus() {
                   onClick={() => {
                     setMealContext(menu);
                     setEditingMeal(null);
+                    setCustomMealCategory(false);
                     setMealForm({ ...newMeal });
                     setError('');
                   }}
@@ -354,6 +373,7 @@ export default function SpecialMenus() {
                       onClick={() => {
                         setMealContext(menu);
                         setEditingMeal(meal);
+                        setCustomMealCategory(false);
                         setMealForm({ ...meal });
                         setError('');
                       }}
@@ -545,27 +565,61 @@ export default function SpecialMenus() {
               {mealContext?.name}
             </h2>
 
+            {error && <div className="error-box" role="alert">{error}</div>}
+
             <label>
               Meal Category
-              <input
+              <select
+                className="special-category-select"
                 required
-                list="meal-categories"
-                value={mealForm.category}
-                onChange={(e) =>
-                  setMealForm({
-                    ...mealForm,
-                    category: e.target.value,
-                  })
+                value={
+                  customMealCategory
+                    ? 'custom'
+                    : `category:${findMealCategory(mealCategories, mealForm.category)}`
                 }
-              />
-              <datalist id="meal-categories">
-                {['Breakfast', 'Lunch', 'Snacks', 'Dinner'].map(
-                  (value) => (
-                    <option value={value} key={value} />
-                  )
-                )}
-              </datalist>
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const custom = value === 'custom';
+                  setCustomMealCategory(custom);
+                  setMealForm((old) => ({
+                    ...old,
+                    category: custom ? '' : value.slice('category:'.length),
+                  }));
+                }}
+              >
+                {mealCategories.map((value) => (
+                  <option key={value.toLowerCase()} value={`category:${value}`}>
+                    {value}
+                  </option>
+                ))}
+                <option value="custom">+ Add custom category</option>
+              </select>
             </label>
+
+            {customMealCategory && (
+              <label>
+                Custom Category Name
+                <input
+                  required
+                  autoFocus
+                  maxLength={100}
+                  pattern={'.*\\S.*'}
+                  title="Enter a non-empty category name."
+                  placeholder="e.g. Afternoon Tea"
+                  value={mealForm.category}
+                  onChange={(e) =>
+                    setMealForm((old) => ({
+                      ...old,
+                      category: e.target.value,
+                    }))
+                  }
+                />
+              </label>
+            )}
+
+            <small className="special-category-hint">
+              Choose a category or add your own. You can add several meals under the same category.
+            </small>
 
             <label>
               Meal Name

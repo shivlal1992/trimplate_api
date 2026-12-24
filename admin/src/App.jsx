@@ -1,4 +1,4 @@
-
+import HomePromotions from './pages/HomePromotions';
 import {
   Navigate,
   Route,
@@ -6,59 +6,41 @@ import {
 } from 'react-router-dom';
 
 import Login from './pages/Login';
+import AdminLayout from './components/AdminLayout';
 import Dashboard from './pages/Dashboard';
 import OrderDetails from './pages/OrderDetails';
-
-import AdminLayout from './components/AdminLayout';
-
 import Customers from './pages/Customers';
 import CustomerDetails from './pages/CustomerDetails';
-
 import FoodItems from './pages/FoodItems';
 import Categories from './pages/Categories';
-
-import DeliveryPartners from './pages/DeliveryPartners';
-
-// Subscription Management
 import Subscriptions from './pages/Subscriptions';
+import SubscriptionDetails from './pages/SubscriptionDetails';
 import SubscriptionPlans from './pages/SubscriptionPlans';
+import DeliveryPartners from './pages/DeliveryPartners';
 import SubscriptionDeliveries from './pages/SubscriptionDeliveries';
 import SpecialMenus from './pages/SpecialMenus';
-
-// ==========================================
-// PROTECTED ADMIN ROUTE
-// ==========================================
+import CashSettlement from './pages/CashSettlement';
+import DeliveryEarnings from './pages/DeliveryEarnings';
+import DeliveryPerformance from './pages/DeliveryPerformance';
+import DeliveryPayouts from './pages/DeliveryPayouts';
+import DeliveryNotifications from './pages/DeliveryNotifications';
+import DeliverySupport from './pages/DeliverySupport';
+import LiveDeliveryTracking from './pages/LiveDeliveryTracking';
 
 function ProtectedRoute({ children }) {
-  const token = sessionStorage.getItem('admin_token');
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
+  return sessionStorage.getItem('admin_token')
+    ? children
+    : <Navigate to="/login" replace />;
 }
-
-// ==========================================
-// MAIN APP ROUTES
-// ==========================================
 
 export default function App() {
   return (
     <Routes>
 
-      {/* ===================================
-          PUBLIC LOGIN
-      =================================== */}
-
       <Route
         path="/login"
         element={<Login />}
       />
-
-      {/* ===================================
-          PROTECTED ADMIN PANEL
-      =================================== */}
 
       <Route
         element={
@@ -68,21 +50,13 @@ export default function App() {
         }
       >
 
-        {/* ORDERS DASHBOARD */}
-
-        <Route
-          index
-          element={<Dashboard />}
-        />
-
-        {/* ORDER DETAILS */}
+        <Route index element={<Dashboard />} />
+        <Route path="home-promotions" element={<HomePromotions />} />
 
         <Route
           path="orders/:id"
           element={<OrderDetails />}
         />
-
-        {/* CUSTOMERS */}
 
         <Route
           path="customers"
@@ -94,56 +68,78 @@ export default function App() {
           element={<CustomerDetails />}
         />
 
-        {/* FOOD ITEMS */}
-
         <Route
           path="food-items"
           element={<FoodItems />}
         />
-
-        {/* CATEGORIES */}
 
         <Route
           path="categories"
           element={<Categories />}
         />
 
-        {/* SUBSCRIPTION MANAGEMENT */}
-
         <Route
           path="subscriptions"
           element={<Subscriptions />}
         />
-
-        {/* SUBSCRIPTION PLANS */}
+        <Route path="subscriptions/:id" element={<SubscriptionDetails />} />
 
         <Route
           path="subscription-plans"
           element={<SubscriptionPlans />}
         />
 
-        {/* DELIVERY MANAGEMENT */}
-
         <Route
           path="delivery-partners"
           element={<DeliveryPartners />}
         />
 
-        {/* SUBSCRIPTION DELIVERIES */}
+        <Route
+          path="live-delivery-tracking"
+          element={<LiveDeliveryTracking />}
+        />
 
         <Route
           path="subscription-deliveries"
           element={<SubscriptionDeliveries />}
         />
 
-        <Route path="special-menus" element={<SpecialMenus />} />
+        <Route
+          path="special-menus"
+          element={<SpecialMenus />}
+        />
+
+        <Route
+          path="cash-settlement"
+          element={<CashSettlement />}
+        />
+
+        <Route
+          path="delivery-earnings"
+          element={<DeliveryEarnings />}
+        />
+
+        <Route
+          path="delivery-performance"
+          element={<DeliveryPerformance />}
+        />
+
+        <Route
+          path="delivery-payouts"
+          element={<DeliveryPayouts />}
+        />
+
+        <Route
+          path="delivery-notifications"
+          element={<DeliveryNotifications />}
+        />
+
+        <Route
+          path="delivery-support"
+          element={<DeliverySupport />}
+        />
 
       </Route>
-      
-
-      {/* ===================================
-          UNKNOWN ROUTES
-      =================================== */}
 
       <Route
         path="*"
