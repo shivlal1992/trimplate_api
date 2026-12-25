@@ -1,3 +1,4 @@
+import { apiUrl } from './api.js';
 import React, {useEffect, useRef, useState} from 'react';
 import './delivery-location.css';
 
@@ -43,7 +44,7 @@ export function DeliveryLocation({token, disabled, onApply}) {
       const position = await getPosition();
       if (controller.signal.aborted) return;
       timeout = setTimeout(() => controller.abort(), 16000);
-      const response = await fetch('/api/delivery-location/reverse', {
+      const response = await fetch(apiUrl('delivery-location/reverse'), {
         method: 'POST',
         cache: 'no-store',
         signal: controller.signal,

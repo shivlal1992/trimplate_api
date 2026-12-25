@@ -1,7 +1,8 @@
+import { apiUrl } from './api.js';
 import React,{useEffect,useState} from 'react';
 const key='trimplate_customer_token';
 export async function request(path,{method='GET',body,token,signal}={}){
- const r=await fetch('/api/auth'+path,{method,signal,cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const r=await fetch(apiUrl('auth'+path),{method,signal,cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
  let j;try{j=await r.json()}catch{throw new Error('Unable to connect to TrimPlate. Please try again.');}
  if(!r.ok||j.success!==true){const e=new Error(r.status>=500?'Service temporarily unavailable. Please try again.':Object.values(j.errors||{}).flat()[0]||j.message||'Request failed.');e.status=r.status;const retry=Number(j.retry_after_seconds??r.headers.get('Retry-After'));e.retryAfterSeconds=Number.isFinite(retry)&&retry>0?Math.ceil(retry):null;throw e;}return j;
 }
