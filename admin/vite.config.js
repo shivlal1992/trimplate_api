@@ -1,25 +1,34 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
 
-  base: '/admin/',
+  return {
+    plugins: [react()],
 
-  resolve: {
-    dedupe: ['react', 'react-dom'],
-  },
+    base: env.VITE_PUBLIC_BASE || '/admin/',
 
-  server: {
-    host: '127.0.0.1',
-    port: 5173,
-    strictPort: true,
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
 
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+        },
+
+        '/storage': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });
