@@ -72,4 +72,4 @@ RUN if [ ! -e public/storage ]; then \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "set -e; runuser -u www-data -- php artisan package:discover --ansi; if [ \"${RENDER_RUN_MIGRATIONS:-false}\" = true ]; then runuser -u www-data -- php artisan migrate --force; fi; exec apache2-foreground"]
+CMD ["sh", "-c", "set -e; runuser -u www-data -- php artisan package:discover --ansi; if [ \"${RENDER_RUN_MIGRATIONS:-false}\" = true ]; then runuser -u www-data -- php artisan migrate --force; fi; if [ \"${RENDER_RUN_ADMIN_SEED:-false}\" = true ]; then runuser -u www-data -- php artisan db:seed --class=AdminSeeder --force; fi; exec apache2-foreground"]
