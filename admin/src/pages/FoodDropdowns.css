@@ -1,0 +1,33 @@
+.food-option-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  align-self: start;
+}
+.food-option-field select { width: 100%; }
+.food-option-field select optgroup { font-weight: 650; }
+.food-option-create {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  background: #eff8f2;
+  border: 1px solid #c6e4d2;
+  border-radius: 10px;
+}
+.food-form-grid .food-option-create label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+}
+.food-option-create input { min-width: 0; width: 100%; }
+.food-option-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.food-option-actions button { min-height: 34px; padding: 7px 11px; font-size: 12px; }
+.food-option-help { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+.food-option-error { font-size: 12px; color: #a52c37; line-height: 1.45; margin: 0; overflow-wrap:anywhere; }
+.food-option-notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; color: #81551e; background: #fff5e5; border: 1px solid #f0d8ad; border-radius: 9px; padding: 10px 13px; margin-bottom: 14px; }
+.food-option-notice p { font-size: 12px; margin: 0; flex: 1 1 190px; }
+.food-option-notice button { min-height: 32px; padding: 6px 12px; }
+.food-option-confirmation { background: #edf8f1; color: #076b40; padding: 10px 13px; border-radius: 8px; margin: 0 0 14px; font-size: 13px; }

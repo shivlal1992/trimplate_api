@@ -18,6 +18,10 @@ import {
 import {
   getAdminFoodItems,
   getFoodCategories,
+  getAdminCategories,
+  createAdminCategory,
+  getAdminSpecialMenus,
+  createSpecialMenu,
   createFoodItem,
   updateFoodItem,
   deleteFoodItem,
@@ -26,6 +30,9 @@ import {
 } from '../api/api';
 import MenuImage from '../components/MenuImage';
 import { DEFAULT_MEAL_CATEGORIES } from './mealCategories.mjs';
+import FoodOptionSelect from '../components/FoodOptionSelect';
+import { rowsFrom, categoryOptions, menuOptions, menuSlug, findCategory, findMenu, upsertOption } from './foodDropdownOptions.mjs';
+import './FoodDropdowns.css';
 
 
 const emptyForm = {
@@ -45,6 +52,14 @@ const money = (value) =>
 export default function FoodItems() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [savedCategories, setSavedCategories] = useState([]);
+  const [specialMenus, setSpecialMenus] = useState([]);
+  const [lookup, setLookup] = useState({loading: true, categories: false, menus: false, used: false});
+  const [editor, setEditor] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [optionMessage, setOptionMessage] = useState('');
+  const lookupVersion = useRef(0);
+  const createLock = useRef(false);
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -69,7 +84,7 @@ export default function FoodItems() {
   const [refreshKey, setRefreshKey] = useState(0);
   const dialogRef = useRef(null);
   const cannotClose = useRef(false);
-  useEffect(() => { cannotClose.current = saving || uploading; }, [saving, uploading]);
+  useEffect(() => { cannotClose.current = saving || uploading || creating; }, [saving, uploading, creating]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -82,7 +97,7 @@ export default function FoodItems() {
     ) || []).filter(el => el.getClientRects().length);
     dialog?.querySelector('input:not([type="file"])')?.focus();
     const keydown = event => {
-      if (event.key === 'Escape' && !cannotClose.current) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !cannotClose.current && !createLock.current) {
         event.preventDefault();
         setModalOpen(false);
         setError('');
@@ -123,14 +138,30 @@ export default function FoodItems() {
   // ========================================
 
   const loadCategories = useCallback(async () => {
-    try {
-      const response = await getFoodCategories();
-
-      setCategories(response.data.data || []);
-    } catch (err) {
-      console.error('Failed to load categories:', err);
-    }
+    const request = ++lookupVersion.current;
+    setLookup(previous => ({...previous, loading: true}));
+    const results = await Promise.allSettled([
+      getFoodCategories().then(rowsFrom),
+      getAdminCategories().then(rowsFrom),
+      getAdminSpecialMenus().then(rowsFrom),
+    ]);
+    if (request !== lookupVersion.current) return;
+    const [used, saved, menus] = results;
+    if (used.status === 'fulfilled') setCategories(used.value);
+    if (saved.status === 'fulfilled') setSavedCategories(saved.value);
+    if (menus.status === 'fulfilled') setSpecialMenus(menus.value);
+    setLookup({
+      loading: false,
+      used: used.status === 'fulfilled',
+      categories: saved.status === 'fulfilled',
+      menus: menus.status === 'fulfilled',
+    });
   }, []);
+
+  const categoryChoices = categoryOptions(savedCategories, categories, DEFAULT_MEAL_CATEGORIES, form.category);
+  const menuChoices = menuOptions(specialMenus, items.map(item => item.menu_type).filter(Boolean), form.menu_type);
+  // Keep exact strings in the table filter (the server filters by category text).
+  const filterCategories = [...new Set([...categories, ...savedCategories.map(row => typeof row === 'string' ? row : row?.name)].filter(value => typeof value === 'string' && value.trim()))].sort((a,b) => a.localeCompare(b));
 
   // ========================================
   // LOAD FOOD ITEMS
@@ -179,6 +210,7 @@ export default function FoodItems() {
 
   useEffect(() => {
     loadCategories();
+    return () => { lookupVersion.current++; };
   }, [loadCategories, refreshKey]);
 
   function refresh() {
@@ -190,6 +222,8 @@ export default function FoodItems() {
   // ========================================
 
   function openAdd() {
+    setEditor(null);
+    setOptionMessage('');
     setEditingId(null);
     setForm({ ...emptyForm });
     setError('');
@@ -202,6 +236,8 @@ export default function FoodItems() {
   // ========================================
 
   function openEdit(item) {
+    setEditor(null);
+    setOptionMessage('');
     setEditingId(item.id);
 
     setForm({
@@ -221,8 +257,9 @@ export default function FoodItems() {
   }
 
   function closeModal() {
-    if (saving || uploading) return;
+    if (saving || uploading || creating || createLock.current) return;
 
+    setEditor(null);
     setModalOpen(false);
     setError('');
   }
@@ -234,6 +271,81 @@ export default function FoodItems() {
     }));
   }
 
+  function openOption(field) {
+    if (creating || createLock.current) return;
+    setOptionMessage('');
+    setEditor({field, name: '', error: ''});
+  }
+
+  async function createOption() {
+    if (!editor || createLock.current || saving || uploading || lookup.loading) return;
+    const {field} = editor;
+    const name = editor.name.trim();
+    if (!name) return;
+    if (name === '__trimplate_create_option__') {
+      setEditor(old => ({...old,error:'Please choose another name.'}));
+      return;
+    }
+    const isCategory = field === 'category';
+    if (!(isCategory ? lookup.categories : lookup.menus)) {
+      setEditor(old => ({...old,error:'Reload the saved options before creating a new one.'}));
+      return;
+    }
+    const slug = isCategory ? '' : menuSlug(name);
+    if (!isCategory && !slug) {
+      setEditor(old => ({...old,error:'Use at least one English letter or number for the menu name.'}));
+      return;
+    }
+    const existing = isCategory ? findCategory(savedCategories,name) : findMenu(specialMenus,name,slug);
+    if (existing) {
+      change(field,isCategory ? (typeof existing === 'string' ? existing : existing.name) : existing.slug);
+      setEditor(null);
+      setOptionMessage('Existing '+(isCategory ? 'category' : 'menu type')+' selected.');
+      return;
+    }
+    createLock.current = true;
+    setCreating(true);
+    setEditor(old => ({...old,error:''}));
+    try {
+      const response = isCategory
+        ? await createAdminCategory({name})
+        : await createSpecialMenu({
+            name, slug, heading: name, description: null,
+            image_url: null, banner_color: '#008747',
+            sort_order: Math.min(2147483647, Math.max(0, ...specialMenus.map(menu => Number(menu.sort_order) || 0)) + 1),
+            is_active: false,
+          });
+      const record = response.data?.data;
+      const value = isCategory ? record?.name : record?.slug;
+      if (response.data?.success !== true || typeof value !== 'string' || !value.trim()) {
+        throw new Error('The save could not be confirmed. Reload saved options before retrying.');
+      }
+      if (isCategory) setSavedCategories(old => upsertOption(old,record,'name'));
+      else setSpecialMenus(old => upsertOption(old,record,'slug'));
+      change(field,value);
+      setEditor(null);
+      setOptionMessage(isCategory
+        ? 'Category created and selected.'
+        : 'Menu type created and selected. Enable its draft in Special Menus when ready.');
+    } catch (err) {
+      const data = err.response?.data;
+      const error = data?.errors ? Object.values(data.errors).flat().join(' ')
+        : data?.message || 'Could not confirm creation. Reload saved options before retrying.';
+      setEditor(old => old ? {...old,error} : old);
+      // Reconcile a duplicate or an ambiguous network response before retrying.
+      loadCategories();
+    } finally {
+      createLock.current = false;
+      setCreating(false);
+    }
+  }
+
+  function selectOption(field, value) {
+    change(field,value);
+    setEditor(null);
+    setOptionMessage('');
+  }
+
   // ========================================
   // UPLOAD FOOD IMAGE
   // ========================================
@@ -241,7 +353,7 @@ export default function FoodItems() {
   async function handleImageUpload(event) {
     const file = event.target.files?.[0];
 
-    if (!file || uploading) return;
+    if (!file || uploading || creating || createLock.current) return;
 
     const allowedTypes = [
       'image/jpeg',
@@ -296,7 +408,7 @@ export default function FoodItems() {
   async function handleSave(event) {
     event.preventDefault();
 
-    if (saving || uploading) return;
+    if (saving || uploading || creating || createLock.current || editor) return;
 
     setSaving(true);
     setError('');
@@ -306,7 +418,7 @@ export default function FoodItems() {
       ...form,
       name: form.name.trim(),
       category: form.category.trim(),
-      menu_type: form.menu_type || null,
+      menu_type: form.menu_type.trim() || null,
       description: form.description || null,
       price: Number(form.price),
       calories:
@@ -497,7 +609,7 @@ export default function FoodItems() {
           >
             <option value="">All Categories</option>
 
-            {categories.map((cat) => (
+            {filterCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -650,7 +762,7 @@ export default function FoodItems() {
                 type="button"
                 className="food-icon-btn"
                 aria-label="Close food item form"
-                disabled={saving || uploading}
+                disabled={saving || uploading || creating}
                 onClick={closeModal}
               >
                 <X size={22} />
@@ -661,6 +773,14 @@ export default function FoodItems() {
               <div className="error-box">{error}</div>
             )}
 
+            {lookup.loading ? <p className="food-option-help" role="status">Loading saved categories and menu types…</p>
+              : (!lookup.categories || !lookup.menus || !lookup.used) && (
+                <div className="food-option-notice">
+                  <p>Some saved options could not be loaded. Refresh before creating new options.</p>
+                  <button type="button" className="outline-btn" onClick={loadCategories} disabled={creating}><RefreshCw size={14}/> Reload options</button>
+                </div>
+              )}
+            {optionMessage && <p className="food-option-confirmation" role="status">{optionMessage}</p>}
             <form onSubmit={handleSave}>
               <div className="food-form-grid">
 
@@ -676,39 +796,42 @@ export default function FoodItems() {
                   />
                 </label>
 
-                <label>
-                  Category *
-                  <input
-                    required
-                    list="food-category-options"
-                    value={form.category}
-                    onChange={(e) =>
-                      change('category', e.target.value)
-                    }
-                    placeholder="Select or enter category"
-                  />
+                <FoodOptionSelect
+                  id="food-category"
+                  label="Category *"
+                  noun="category"
+                  options={categoryChoices}
+                  value={form.category}
+                  required
+                  editor={editor?.field === 'category' ? editor : null}
+                  disabled={saving || uploading || (editor && editor.field !== 'category')}
+                  busy={creating}
+                  canCreate={lookup.categories && !lookup.loading}
+                  onChange={value => selectOption('category',value)}
+                  onOpen={() => openOption('category')}
+                  onDraftChange={name => setEditor(old => ({...old,name,error:''}))}
+                  onCreate={createOption}
+                  onCancel={() => setEditor(null)}
+                  help="Saved immediately in Categories."
+                />
 
-                  <datalist id="food-category-options">
-                    {[...new Set([...DEFAULT_MEAL_CATEGORIES, ...categories])].map((cat) => (
-                      <option key={cat} value={cat} />
-                    ))}
-                  </datalist>
-                </label>
-
-                <label>
-                  Menu Type
-                  <input
-                    list="food-menu-type-options"
-                    value={form.menu_type}
-                    onChange={(e) =>
-                      change('menu_type', e.target.value)
-                    }
-                    placeholder="Choose or enter menu type"
-                  />
-                  <datalist id="food-menu-type-options">
-                    {[...new Set(['all', 'diet', 'gym', ...items.map(item => item.menu_type).filter(Boolean)])].map(type => <option key={type} value={type} />)}
-                  </datalist>
-                </label>
+                <FoodOptionSelect
+                  id="food-menu-type"
+                  label="Menu Type"
+                  noun="menu type"
+                  options={menuChoices}
+                  value={form.menu_type}
+                  editor={editor?.field === 'menu_type' ? editor : null}
+                  disabled={saving || uploading || (editor && editor.field !== 'menu_type')}
+                  busy={creating}
+                  canCreate={lookup.menus && !lookup.loading}
+                  onChange={value => selectOption('menu_type',value)}
+                  onOpen={() => openOption('menu_type')}
+                  onDraftChange={name => setEditor(old => ({...old,name,error:''}))}
+                  onCreate={createOption}
+                  onCancel={() => setEditor(null)}
+                  help="Creates a draft in Special Menus. Enable it there when its banner and meals are ready."
+                />
 
                 <label>
                   Price (₹) *
@@ -753,7 +876,7 @@ export default function FoodItems() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handleImageUpload}
-                    disabled={uploading || saving}
+                    disabled={uploading || saving || creating}
                   />
 
                   <p className="food-image-help">
@@ -774,7 +897,7 @@ export default function FoodItems() {
                       <button
                         type="button"
                         className="outline-btn"
-                        disabled={uploading || saving}
+                        disabled={uploading || saving || creating}
                         onClick={() =>
                           change('image_url', '')
                         }
@@ -818,7 +941,7 @@ export default function FoodItems() {
                 <button
                   type="button"
                   className="outline-btn"
-                  disabled={saving || uploading}
+                  disabled={saving || uploading || creating}
                   onClick={closeModal}
                 >
                   Cancel
@@ -827,7 +950,7 @@ export default function FoodItems() {
                 <button
                   type="submit"
                   className="primary-btn"
-                  disabled={saving || uploading}
+                  disabled={saving || uploading || creating || Boolean(editor)}
                 >
                   <Save size={17} />
 
@@ -835,6 +958,8 @@ export default function FoodItems() {
                     ? 'Saving...'
                     : uploading
                     ? 'Uploading...'
+                    : creating
+                    ? 'Creating option...'
                     : 'Save Food Item'}
                 </button>
               </div>
