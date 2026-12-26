@@ -20,21 +20,31 @@ final class TwoFactorSms
         return null;
     }
 
-    public static function configured(string $purpose): bool
-    {
-        $key = trim((string) config('twofactor.api_key'));
-        if ($key === '' || $key === 'YOUR_ACTUAL_API_KEY') {
-            return false;
-        }
-        if ($purpose === 'delivery') {
-            $delivery = trim((string) config('twofactor.delivery_template'));
-            $login = trim((string) config('twofactor.login_template'));
-            return $delivery !== '' && strcasecmp($delivery, $login) !== 0
-                && $delivery !== 'YOUR_APPROVED_DELIVERY_TEMPLATE';
-        }
-        return $purpose === 'login';
+   public static function configured(string $purpose): bool
+{
+    $key = trim((string) config('twofactor.api_key'));
+
+    if ($key === '' || $key === 'YOUR_ACTUAL_API_KEY') {
+        return false;
     }
 
+    if ($purpose === 'delivery') {
+        $delivery = trim((string) config('twofactor.delivery_template'));
+        $login = trim((string) config('twofactor.login_template'));
+
+        if ($delivery === '') {
+            return config(
+                'twofactor.allow_default_delivery_template',
+                false
+            ) === true;
+        }
+
+        return strcasecmp($delivery, $login) !== 0
+            && $delivery !== 'YOUR_APPROVED_DELIVERY_TEMPLATE';
+    }
+
+    return $purpose === 'login';
+}
     // Serialize each rate-limit bucket to avoid parallel check/increment races.
     // Requires a shared lock-capable Laravel cache in production.
     public static function take(string $scope, int $maximum, int $seconds): bool
