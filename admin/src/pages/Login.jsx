@@ -45,14 +45,16 @@ export default function Login() {
         </div>
 
         <h1>TrimPlate Admin</h1>
-        <p>Login to manage customer orders</p>
+        <p>Sign in to manage orders, menus and delivery operations.</p>
 
         {error && (
           <div className="error-box">{error}</div>
         )}
 
-        <label>Email Address</label>
+        <label htmlFor="admin-email">Email Address</label>
         <input
+          id="admin-email"
+          autoComplete="username"
           type="email"
           placeholder="Enter admin email"
           value={email}
@@ -60,8 +62,10 @@ export default function Login() {
           required
         />
 
-        <label>Password</label>
+        <label htmlFor="admin-password">Password</label>
         <input
+          id="admin-password"
+          autoComplete="current-password"
           type="password"
           placeholder="Enter password"
           value={password}

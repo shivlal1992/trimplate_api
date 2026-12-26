@@ -1,0 +1,144 @@
+/* Integration layer for pages that have their own, older stylesheets.
+   It keeps their controls and layouts while aligning surfaces, headings,
+   action hierarchy, spacing and responsive behavior. Imported last. */
+.tp-admin-main {
+  --admin-page-pad: 28px 32px;
+}
+.tp-admin-main > :is(.content,.hp-admin,.ds-page) {
+  background: transparent;
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  max-width: 1660px;
+  margin: 0 auto;
+  padding: var(--admin-page-pad);
+}
+.tp-admin-main :is(.hp-heading,.po-heading,.dp-heading,.ds-header) {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;
+  gap:16px; margin:0 0 24px; min-width:0;
+}
+.tp-admin-main :is(.page-heading,.hp-heading,.po-heading,.dp-heading,.ds-header) h1 {
+  font-size:clamp(24px,2.15vw,30px); font-weight:750; letter-spacing:-.8px; line-height:1.24; color:var(--ink); margin:0 0 6px;
+}
+.tp-admin-main :is(.page-heading,.hp-heading,.po-heading,.dp-heading,.ds-header) p {
+  margin:0; color:var(--muted); font-size:14px; line-height:1.5;
+}
+.tp-admin-main .ds-header h1 svg { color:var(--green); flex:none; }
+.tp-admin-main :is(.tp-performance,.tp-earnings,.tp-payout,.tp-live-tracking,.cash-settlement) {
+  --dp-green:var(--green); --dp-dark:var(--ink); --dp-muted:var(--muted); --dp-border:var(--line);
+  --te-green:var(--green); --te-dark-green:var(--green-hover); --te-light-green:var(--green-soft); --te-text:var(--ink); --te-muted:var(--muted); --te-border:var(--line);
+  --po-green:var(--green); --po-border:var(--line); --cash-green:var(--green); --cash-dark:var(--ink); --cash-border:var(--line);
+  --live-green:var(--green); --live-dark:var(--ink); --live-border:var(--line); --live-muted:var(--muted);
+}
+.tp-admin-main :is(.te-panel,.dp-panel,.po-panel,.ds-panel,.hp-card,.special-menu-card,.tp-partner-panel,.tp-live-map-panel,.tp-live-partners,.tp-live-details,.cash-settlement .panel) {
+  background:#fff; min-width:0; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+}
+.tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.ds-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat,.notification-card,.te-rate-card,.dp-type-card) {
+  min-width:0; background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+}
+.tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat,.notification-card) { padding:18px; }
+.tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat) strong {
+  font-variant-numeric:tabular-nums; font-weight:750; letter-spacing:-.35px; overflow-wrap:anywhere;
+}
+.tp-admin-main :is(.tp-live-stat,.tp-stat-card,.ds-card):hover,
+.tp-admin-main :is(.tp-live-stat,.tp-stat-card,.ds-card).selected { background:#f3fbf6; border-color:#82bd9a; }
+.tp-admin-main :is(.te-stat-icon,.dp-icon,.cash-stat-icon,.tp-stat-card .tp-stat-icon,.tp-live-stat-icon) { width:40px; height:40px; border-radius:10px; }
+.tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat) > span { color:var(--muted); font-size:12px; font-weight:600; }
+.tp-admin-main :is(.dp-chart-grid,.dp-type-grid,.te-rate-grid,.po-grid,.ds-cards,.tp-partner-stats,.tp-live-stats) { min-width:0; gap:14px; }
+.tp-admin-main :is(.te-panel-heading,.dp-table-heading,.tp-panel-heading,.tp-live-panel-heading,.tp-live-map-heading) h2 { color:var(--ink); margin:0 0 6px; font-size:19px; }
+.tp-admin-main :is(.te-panel-heading,.dp-table-heading,.tp-panel-heading,.tp-live-panel-heading,.tp-live-map-heading) p { color:var(--muted); font-size:13px; }
+.tp-admin-main :is(.te-table-scroll,.dp-table-scroll,.po-scroll,.ds-table-wrap,.tp-sub-scroll,.table-scroll) { max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-x:contain; }
+.tp-admin-main :is(.te-table,.dp-table,.po-scroll table,.ds-table-wrap table,.tp-sub-table,.tp-sub-delivery-table,.cash-settlement table) th {
+  background:#f5f8f6; color:#50665a; padding:14px 13px; border-bottom:1px solid var(--line); font-size:11px; font-weight:700;
+}
+.tp-admin-main :is(.te-table,.dp-table,.po-scroll table,.ds-table-wrap table,.tp-sub-table,.tp-sub-delivery-table,.cash-settlement table) td {
+  border-bottom:1px solid #edf1ee; font-size:13px; padding:14px 13px;
+}
+.tp-admin-main :is(.te-btn,.dp-btn,.po-actions button,.po-actions a,.ds-page button,.cash-export-btn) { border-radius:9px; font-size:13px; min-height:38px; }
+.tp-admin-main :is(.te-primary,.dp-primary,button.po-primary,button.ds-primary) { color:white; background:var(--green); border-color:var(--green); }
+.tp-admin-main :is(.te-primary,.dp-primary,button.po-primary,button.ds-primary):hover:not(:disabled) { background:var(--green-hover); color:#fff; }
+.tp-admin-main :is(.tp-search-box,.tp-live-search) { max-width:100%; }
+.tp-admin-main :is(.tp-search-box,.tp-live-search) input:not([type=checkbox]) { border:0; box-shadow:none; background:transparent; }
+.tp-admin-main :is(.tp-search-box,.tp-live-search):focus-within { border-color:var(--focus); box-shadow:0 0 0 3px #16875820; }
+.tp-admin-main :is(.te-filter-grid,.dp-filter-grid,.cash-filters,.ds-filters,.po-panel .po-grid) label { font-size:13px; font-weight:650; min-width:0; }
+.tp-admin-main :is(.te-modal-overlay,.cash-overlay,.po-overlay,.ds-overlay,.special-overlay) { background:#102b21a8; z-index:1800; }
+.tp-admin-main :is(.te-modal,.cash-dialog,.po-modal,.ds-dialog,.special-dialog) { border:1px solid var(--line); border-radius:17px; box-shadow:0 24px 80px #09261c50; }
+.tp-admin-main .special-menu-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:18px; }
+.tp-admin-main .special-banner { min-width:0; padding:18px; }
+.tp-admin-main .special-banner h2,.tp-admin-main .special-banner p { color:inherit; }
+.tp-admin-main .special-banner > div:first-child { min-width:0; }
+.tp-admin-main .special-banner-image,.tp-admin-main .special-banner > .special-image-placeholder { width:90px; height:90px; flex:0 0 90px; object-fit:cover; }
+.tp-admin-main .special-image-placeholder { color:var(--green); }
+.tp-admin-main .special-preview .special-image-placeholder { width:120px; height:90px; flex-basis:120px; }
+.tp-admin-main .special-dialog :is(input,select,textarea) { min-height:40px; }
+.tp-admin-main .special-dialog .special-check input { min-height:17px; }
+.tp-admin-main .special-dialog .special-actions button { flex:0 1 auto; }
+.tp-admin-main .special-meal-text { overflow-wrap:anywhere; }
+.tp-admin-main .hp-card { padding:20px; gap:15px; }
+.tp-admin-main .hp-card legend { color:var(--ink); font-size:19px; font-weight:700; }
+.tp-admin-main .hp-card label:not(.hp-check) { font-size:13px; }
+.tp-admin-main .hp-card p { margin:0; color:var(--muted); }
+.tp-admin-main .hp-admin button { background:var(--green); color:#fff; font-size:13px; }
+.tp-admin-main .hp-admin button:hover:not(:disabled) { background:var(--green-hover); }
+.tp-admin-main .hp-offer-row button { background:#b23b45; color:#fff; }
+.tp-admin-main .hp-offer-row button:hover:not(:disabled) { background:#932f37; }
+.tp-admin-main .hp-meals label { border:1px solid var(--line); }
+.tp-admin-main .hp-meals label:has(input:checked) { background:#e8f5ee; border-color:#8cc6a3; }
+.tp-admin-main .hp-heading button,.tp-admin-main .hp-selection button { color:var(--green); background:#fff; border:1px solid var(--line); }
+.tp-admin-main .hp-heading button:hover:not(:disabled),.tp-admin-main .hp-selection button:hover:not(:disabled) { background:var(--green-soft); }
+.tp-admin-main .tp-subscriptions-page .tp-sub-stat { padding:16px; }
+.tp-admin-main .tp-subscriptions-page .tp-sub-stat strong { font-size:25px; }
+.tp-admin-main .tp-subscriptions-page .tp-sub-stats:not(.tp-sub-delivery-stats) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.tp-admin-main .plan-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.tp-admin-main .plan-fields .plan-availability { grid-column:1/-1; flex-direction:row; align-items:center; }
+.tp-admin-main .plan-table { margin-top:14px; }
+.tp-admin-main .plan-table table { min-width:690px; }
+.tp-admin-main .delivery-schedule-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,235px)); gap:14px; margin-bottom:22px; }
+.tp-admin-main .scheduled-filters { align-items:flex-end; }
+.tp-admin-main .scheduled-filters label { display:grid; gap:6px; font-size:13px; font-weight:650; min-width:0; }
+.tp-admin-main .scheduled-deliveries-table { min-width:850px; }
+.tp-admin-main .scheduled-deliveries-table select { width:100%; min-width:145px; font-size:12px; }
+.tp-admin-main .notification-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:14px; margin-bottom:22px; }
+.tp-admin-main .notification-section { padding:22px; }
+.tp-admin-main .notification-section-title { display:flex; align-items:center; gap:9px; font-size:20px; margin:0 0 15px; }
+.tp-admin-main .notification-label { display:block; font-size:13px; font-weight:650; color:var(--ink); margin-bottom:7px; }
+.tp-admin-main .notification-input { width:100%; }
+.tp-admin-main .notification-table { min-width:850px; }
+.tp-admin-main .notification-subtitle { color:var(--muted); }
+.tp-admin-main .detail-panel h2 { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.tp-admin-main .detail-panel h2 svg { color:var(--green); }
+.tp-admin-main .tp-payout .po-grid label :is(input,select) { width:100%; }
+.tp-admin-main :is(.po-grid,.notification-grid,.tp-partner-stats,.tp-live-stats,.dp-summary-grid,.te-summary-grid) > * { min-width:0; }
+.tp-admin-main .tp-live-layout { grid-template-columns:minmax(220px,290px) minmax(0,1fr); }
+.tp-admin-main .tp-live-map-panel.expanded { z-index:1900; }
+
+@media(max-width:1200px) {
+ .tp-admin-main { --admin-page-pad:24px; }
+ .tp-admin-main .tp-live-layout { grid-template-columns:1fr; }
+ .tp-admin-main .tp-live-partner-list { max-height:300px; }
+ .tp-admin-main .tp-live-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:820px) {
+ .tp-admin-main { --admin-page-pad:20px 17px; }
+ .tp-admin-main .tp-subscriptions-page .tp-sub-stats:not(.tp-sub-delivery-stats) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .tp-admin-main .plan-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+ .tp-admin-main { --admin-page-pad:17px 13px; }
+ .tp-admin-main :is(.te-panel,.dp-panel,.po-panel,.ds-panel,.hp-card,.notification-section,.cash-settlement .panel,.tp-sub-detail-card) { padding:15px; }
+ .tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat,.notification-card) { padding:13px; }
+ .tp-admin-main :is(.te-stat-card,.dp-stat-card,.po-card,.tp-stat-card,.tp-live-stat,.tp-sub-stat) strong { font-size:23px; }
+ .tp-admin-main .tp-live-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .tp-admin-main .tp-subscriptions-page .tp-sub-stats:not(.tp-sub-delivery-stats) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .tp-admin-main .tp-subscriptions-page .tp-sub-field > span { flex-shrink:1; min-width:0; }
+ .tp-admin-main .plan-fields,.tp-admin-main .tp-payout .po-panel .po-grid { grid-template-columns:1fr; }
+ .tp-admin-main .scheduled-filters label,.tp-admin-main .scheduled-filters label :is(input,select) { width:100%; }
+ .tp-admin-main .delivery-schedule-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .tp-admin-main .notification-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .tp-admin-main .notification-card svg { width:19px; height:19px; }
+ .tp-admin-main .notification-card > div { align-items:flex-start !important; flex-direction:column-reverse; }
+ .tp-admin-main .notification-card > div > div:first-child > div:nth-child(2) { font-size:24px !important; }
+ .tp-admin-main .special-banner-image,.tp-admin-main .special-banner > .special-image-placeholder { width:64px; height:64px; flex-basis:64px; }
+ .tp-admin-main .special-dialog { padding:17px; }
+ .tp-admin-main .tp-subscriptions-page .tp-sub-stat > div { flex-wrap:wrap; }
+}

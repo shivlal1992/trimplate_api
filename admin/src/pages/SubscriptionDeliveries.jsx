@@ -1,3 +1,4 @@
+import { RefreshCw, CalendarClock, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { getSubscriptionDeliveries, updateSubscriptionDelivery, getDeliveryPartners } from '../api/api';
 
@@ -64,55 +65,63 @@ export default function SubscriptionDeliveries() {
   }
 
   return (
-    <main style={{ padding: 32 }}>
-      <h1>Subscription Delivery Scheduling</h1>
-      <p>Manage daily subscription meal deliveries</p>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
-        <input type="date" value={date} disabled={busyId !== null} onChange={e => setDate(e.target.value)} />
-        <select value={status} disabled={busyId !== null} onChange={e => setStatus(e.target.value)}>
-          <option value="">All Status</option>
-          {statuses.map(value => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
-        </select>
-        <button className="outline-btn" disabled={loading || busyId !== null} onClick={loadData}>Refresh</button>
+    <main className="content tp-scheduled-deliveries">
+      <div className="page-heading">
+        <div><h1>Subscription Deliveries</h1><p>Manage daily meal deliveries, schedules and partner assignments</p></div>
+        <button className="outline-btn" disabled={loading || busyId !== null} onClick={loadData}><RefreshCw size={17} /> Refresh</button>
       </div>
-      {error && <div className="error-box">{error}</div>}
-      {!loading && <p style={{ color: '#008747' }}>{availablePartners.length} online delivery partner(s) available for new assignments.</p>}
-      {loading ? <p>Loading deliveries...</p> : deliveries.length === 0 ? <p>No deliveries found.</p> : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr>{['ID', 'Date', 'Customer', 'Plan', 'Menu', 'Delivery Partner', 'Status'].map(h => <th key={h} style={{ padding: 12 }}>{h}</th>)}</tr></thead>
-            <tbody>
-              {deliveries.map(delivery => {
+      {error && <div className="error-box" role="alert">{error}</div>}
+      <div className="delivery-schedule-metrics">
+        <div className="stat-card"><span className="stat-icon"><CalendarClock size={21} /></span><span>Matching deliveries</span><strong>{loading || error ? '—' : deliveries.length}</strong></div>
+        <div className="stat-card"><span className="stat-icon"><Truck size={21} /></span><span>Online partners</span><strong>{loading || error ? '—' : availablePartners.length}</strong></div>
+      </div>
+      <section className="panel">
+        <div className="orders-panel-heading"><div><h2>Delivery schedule</h2><p>Filter by date and status, then assign an online delivery partner.</p></div></div>
+        <div className="toolbar scheduled-filters">
+          <label>Delivery date<input type="date" value={date} disabled={busyId !== null} onChange={e => setDate(e.target.value)} /></label>
+          <label>Status<select value={status} disabled={busyId !== null} onChange={e => setStatus(e.target.value)}>
+            <option value="">All Status</option>
+            {statuses.map(value => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
+          </select></label>
+          {(date || status) && <button className="outline-btn" type="button" disabled={busyId !== null} onClick={() => {setDate('');setStatus('');}}>Clear filters</button>}
+        </div>
+        {loading ? <div className="empty-state">Loading deliveries...</div> : deliveries.length === 0 ? (
+          <div className="empty-state"><CalendarClock size={36}/><h3>No deliveries found</h3><p>Try another date or status.</p></div>
+        ) : (
+          <div className="table-scroll">
+            <table className="scheduled-deliveries-table">
+              <thead><tr>{['ID','Date','Customer','Plan','Menu','Delivery Partner','Status'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>{deliveries.map(delivery => {
                 const currentId = String(delivery.delivery_partner_id ?? '');
                 const current = partners.find(p => String(p.id) === currentId) || delivery.delivery_partner || delivery.deliveryPartner;
                 const unavailableCurrent = currentId && !availablePartners.some(p => String(p.id) === currentId);
                 const disabled = busyId !== null || closed(delivery);
                 return (
                   <tr key={delivery.id}>
-                    <td style={{ padding: 12 }}>{delivery.id}</td>
-                    <td style={{ padding: 12 }}>{delivery.delivery_date?.slice(0, 10)}</td>
-                    <td style={{ padding: 12 }}>{delivery.subscription?.user?.name || 'Customer'}</td>
-                    <td style={{ padding: 12 }}>{delivery.subscription?.plan?.name || '-'}</td>
-                    <td style={{ padding: 12 }}>{delivery.subscription?.menu_type || '-'}</td>
-                    <td style={{ padding: 12 }}>
-                      <select disabled={disabled} value={currentId} onChange={e => updateDelivery(delivery, { delivery_partner_id: e.target.value ? Number(e.target.value) : null })}>
+                    <td>#{delivery.id}</td>
+                    <td>{delivery.delivery_date?.slice(0,10)}</td>
+                    <td><strong>{delivery.subscription?.user?.name || 'Customer'}</strong></td>
+                    <td>{delivery.subscription?.plan?.name || '-'}</td>
+                    <td><span className="menu-type-pill">{delivery.subscription?.menu_type || '-'}</span></td>
+                    <td>
+                      <select aria-label={`Delivery partner for delivery ${delivery.id}`} disabled={disabled} value={currentId} onChange={e => updateDelivery(delivery,{delivery_partner_id:e.target.value ? Number(e.target.value) : null})}>
                         <option value="">Unassigned</option>
                         {unavailableCurrent && <option value={currentId} disabled>{current?.name || `Partner #${currentId}`} (Current - unavailable)</option>}
                         {availablePartners.map(p => <option key={p.id} value={String(p.id)}>{p.name} (Online)</option>)}
                       </select>
                     </td>
-                    <td style={{ padding: 12 }}>
-                      <select disabled={disabled} value={delivery.status} onChange={e => updateDelivery(delivery, { status: e.target.value })}>
-                        {statuses.map(value => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
+                    <td>
+                      <select aria-label={`Status for delivery ${delivery.id}`} disabled={disabled} value={delivery.status} onChange={e => updateDelivery(delivery,{status:e.target.value})}>
+                        {statuses.map(value => <option key={value} value={value}>{value.replaceAll('_',' ')}</option>)}
                       </select>
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+              })}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </main>
   );
 }

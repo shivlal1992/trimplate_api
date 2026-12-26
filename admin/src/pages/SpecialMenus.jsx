@@ -1,3 +1,4 @@
+import MenuImage from '../components/MenuImage';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Upload, RefreshCw } from 'lucide-react';
@@ -17,6 +18,15 @@ import {
   findMealCategory,
   normalizeMealCategory,
 } from './mealCategories.mjs';
+
+// Choose the higher contrast foreground for the configured banner color.
+function bannerForeground(color) {
+  const hex = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#008747';
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const luminance = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+  return luminance > .179 ? '#111' : '#fff';
+}
 
 const newMenu = {
   slug: '',
@@ -293,6 +303,7 @@ export default function SpecialMenus() {
                 className="special-banner"
                 style={{
                   backgroundColor: menu.banner_color || '#008747',
+                  color: bannerForeground(menu.banner_color),
                 }}
               >
                 <div>
@@ -302,7 +313,7 @@ export default function SpecialMenus() {
                 </div>
 
                 {menu.image_url && (
-                  <img src={menu.image_url} alt={menu.name} />
+                  <MenuImage value={menu.image_url} alt={menu.name} className="special-banner-image" fallbackClassName="special-image-placeholder" />
                 )}
               </div>
 
@@ -353,7 +364,7 @@ export default function SpecialMenus() {
                 {(menu.meals || []).map((meal) => (
                   <div className="special-meal" key={meal.id}>
                     {meal.image_url ? (
-                      <img src={meal.image_url} alt={meal.name} />
+                      <MenuImage value={meal.image_url} alt={meal.name} className="special-meal-image" fallbackClassName="special-image-placeholder" />
                     ) : (
                       <div className="special-image-placeholder">
                         🍽
@@ -509,7 +520,7 @@ export default function SpecialMenus() {
 
             {menuForm.image_url && (
               <div className="special-preview">
-                <img src={menuForm.image_url} alt="Preview" />
+                <MenuImage value={menuForm.image_url} alt="Menu preview" className="special-preview-image" fallbackClassName="special-image-placeholder" />
                 <button
                   type="button"
                   onClick={() =>
@@ -675,7 +686,7 @@ export default function SpecialMenus() {
 
             {mealForm.image_url && (
               <div className="special-preview">
-                <img src={mealForm.image_url} alt="Meal preview" />
+                <MenuImage value={mealForm.image_url} alt="Meal preview" className="special-preview-image" fallbackClassName="special-image-placeholder" />
                 <button
                   type="button"
                   onClick={() =>

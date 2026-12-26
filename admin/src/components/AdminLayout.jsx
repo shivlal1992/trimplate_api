@@ -29,6 +29,7 @@ export default function AdminLayout() {
   useEffect(() => {
     setExpanded(activeAdminPage(pathname).group.id);
     setMobileOpen(false);
+    window.scrollTo(0, 0);
   }, [pathname]);
 
   useEffect(() => {
@@ -83,6 +84,10 @@ export default function AdminLayout() {
         </div>
       </header>
 
+      {mobileOpen && (
+        <button type="button" className="tp-mobile-backdrop" aria-label="Close navigation"
+          onClick={() => { setMobileOpen(false); menuButton.current?.focus(); }} />
+      )}
       <aside id="tp-admin-sidebar" className={`tp-admin-sidebar${mobileOpen ? ' is-mobile-open' : ''}`}>
         <Link to="/" className="tp-admin-brand" onClick={() => setMobileOpen(false)}>
           <span className="tp-brand-mark"><Leaf size={25} strokeWidth={2.4} /></span>
@@ -93,56 +98,45 @@ export default function AdminLayout() {
         </Link>
 
         <nav className="tp-admin-navigation" aria-label="Admin modules">
-          <div className="tp-module-picker">
-            {adminNavigation.map((group) => {
-              const GroupIcon = icons[group.icon];
-              const open = expanded === group.id;
-              const current = page.group.id === group.id;
-              return (
+          {adminNavigation.map((group) => {
+            const GroupIcon = icons[group.icon];
+            const open = expanded === group.id;
+            const current = page.group.id === group.id;
+            return (
+              <section className="tp-module-section" key={group.id}>
                 <button
-                  key={group.id}
                   type="button"
                   className={`tp-module-toggle${current ? ' is-current' : ''}`}
                   aria-expanded={open}
                   aria-controls={`tp-module-${group.id}`}
-                  onClick={() => setExpanded((value) => value === group.id ? null : group.id)}
+                  onClick={() => setExpanded(value => value === group.id ? null : group.id)}
                 >
-                  <span className="tp-module-icon"><GroupIcon size={19} /></span>
+                  <span className="tp-module-icon"><GroupIcon size={18} aria-hidden="true" /></span>
                   <span>{group.label}</span>
                   <ChevronDown className={open ? 'is-expanded' : ''} size={16} aria-hidden="true" />
                 </button>
-              );
-            })}
-          </div>
-          <div className="tp-module-content">
-            {adminNavigation.map((group) => (
-              <ul
-                key={group.id}
-                className="tp-module-links"
-                id={`tp-module-${group.id}`}
-                aria-label={group.label}
-                hidden={expanded !== group.id}
-              >
-                {group.items.map((item) => {
-                  const Icon = icons[item.icon];
-                  const active = page.item?.to === item.to;
-                  return (
-                    <li key={item.to}>
-                      <Link
-                        to={item.to}
-                        className={`tp-module-link${active ? ' is-active' : ''}`}
-                        aria-current={active ? (pathname === item.to ? 'page' : 'location') : undefined}
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
-          </div>
+                <ul id={`tp-module-${group.id}`} className="tp-module-links" aria-label={group.label} hidden={!open}>
+                  {group.items.map(item => {
+                    const Icon = icons[item.icon];
+                    const active = page.item?.to === item.to;
+                    return (
+                      <li key={item.to}>
+                        <Link
+                          to={item.to}
+                          className={`tp-module-link${active ? ' is-active' : ''}`}
+                          aria-current={active ? (pathname === item.to ? 'page' : 'location') : undefined}
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </nav>
         <div className="tp-sidebar-footer">
           <button className="tp-signout" type="button" disabled={loggingOut} onClick={handleLogout}>

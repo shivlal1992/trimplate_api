@@ -3,7 +3,8 @@ import './HomePromotions.css';
 
 async function request(path, options={}) {
   const token = sessionStorage.getItem('admin_token');
-  const response = await fetch('/api'+path, {
+  const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+  const response = await fetch(base+path, {
     ...options,
     headers:{Accept:'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
   });

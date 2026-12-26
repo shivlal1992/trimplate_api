@@ -1,3 +1,4 @@
+import { RefreshCw, Pencil, Plus, Save, CalendarRange, Trash2 } from 'lucide-react';
 
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -143,232 +144,65 @@ export default function SubscriptionPlans() {
     }
   }
 
-  const inputStyle = {
-    padding: '12px',
-    border: '1px solid #d5e1da',
-    borderRadius: '8px',
-    width: '100%',
-    boxSizing: 'border-box',
-  };
-
-  const buttonStyle = {
-    padding: '10px 16px',
-    border: 'none',
-    borderRadius: '8px',
-    cursor: 'pointer',
-  };
-
   return (
-    <main style={{ padding: 32 }}>
-      <h1>Subscription Plans Management</h1>
-      <p>Create and manage TrimPlate subscription plans</p>
+    <main className="content tp-plans">
+      <div className="page-heading">
+        <div><h1>Subscription Plans</h1><p>Create and manage meal plan pricing and availability</p></div>
+        <button className="outline-btn" type="button" onClick={loadPlans} disabled={loading}>
+          <RefreshCw size={17} /> Refresh
+        </button>
+      </div>
 
-      {error && (
-        <p role="alert" style={{ color: '#b91c1c' }}>
-          {error}
-        </p>
-      )}
+      {error && <div className="error-box" role="alert">{error}</div>}
+      {message && <div className="success-box" role="status">{message}</div>}
 
-      {message && (
-        <p role="status" style={{ color: '#008747' }}>
-          {message}
-        </p>
-      )}
-
-      <section style={{
-        background: '#fff',
-        padding: 24,
-        borderRadius: 14,
-        marginTop: 24,
-        marginBottom: 24,
-      }}>
-        <h2>{editingId !== null ? 'Edit Plan' : 'Add New Plan'}</h2>
-
+      <section className="panel form-card" aria-labelledby="plan-form-title">
+        <h2 id="plan-form-title" className="section-heading">
+          {editingId !== null ? <Pencil size={20} /> : <Plus size={20} />}
+          {editingId !== null ? 'Edit Plan' : 'Add New Plan'}
+        </h2>
         <form onSubmit={handleSubmit}>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 16,
-          }}>
-            <label>
-              Plan Name
-              <input
-                style={inputStyle}
-                required
-                maxLength={255}
-                value={form.name}
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
-                placeholder="Fitness Plan"
-              />
+          <div className="plan-fields form-grid">
+            <label>Plan Name
+              <input required maxLength={255} value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Healthy Plan" />
             </label>
-
-            <label>
-              Duration (Days)
-              <input
-                style={inputStyle}
-                type="number"
-                min="1"
-                step="1"
-                required
-                value={form.duration_days}
-                onChange={(e) =>
-                  setForm({ ...form, duration_days: e.target.value })
-                }
-              />
+            <label>Duration (Days)
+              <input type="number" min="1" step="1" required value={form.duration_days} onChange={e => setForm({...form,duration_days:e.target.value})} placeholder="7" />
             </label>
-
-            <label>
-              Price (₹)
-              <input
-                style={inputStyle}
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={form.price}
-                onChange={(e) =>
-                  setForm({ ...form, price: e.target.value })
-                }
-              />
+            <label>Price (₹)
+              <input type="number" min="0" step="0.01" required value={form.price} onChange={e => setForm({...form,price:e.target.value})} placeholder="599.00" />
+            </label>
+            <label className="checkbox-row plan-availability">
+              <input type="checkbox" checked={form.is_active} onChange={e => setForm({...form,is_active:e.target.checked})} /> Active Plan
             </label>
           </div>
-
-          <label style={{ display: 'block', marginTop: 20 }}>
-            <input
-              type="checkbox"
-              checked={form.is_active}
-              onChange={(e) =>
-                setForm({ ...form, is_active: e.target.checked })
-              }
-            />
-            {' '}Active Plan
-          </label>
-
-          <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
-            <button
-              type="submit"
-              disabled={saving}
-              style={{
-                ...buttonStyle,
-                background: '#008747',
-                color: '#fff',
-              }}
-            >
-              {saving ? 'Saving...' :
-                editingId !== null ? 'Update Plan' : 'Create Plan'}
-            </button>
-
-            {editingId !== null && (
-              <button
-                type="button"
-                onClick={resetForm}
-                style={buttonStyle}
-              >
-                Cancel
-              </button>
-            )}
+          <div className="form-actions">
+            {editingId !== null && <button type="button" onClick={resetForm} className="outline-btn">Cancel</button>}
+            <button type="submit" className="primary-btn" disabled={saving}><Save size={17} /> {saving ? 'Saving...' : editingId !== null ? 'Update Plan' : 'Create Plan'}</button>
           </div>
         </form>
       </section>
 
-      <section style={{
-        background: '#fff',
-        padding: 24,
-        borderRadius: 14,
-      }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}>
-          <h2>All Subscription Plans</h2>
-          <button
-            type="button"
-            onClick={loadPlans}
-            style={buttonStyle}
-          >
-            Refresh
-          </button>
-        </div>
-
-        {loading ? (
-          <p>Loading plans...</p>
-        ) : plans.length === 0 ? (
-          <p>No subscription plans available.</p>
+      <section className="panel">
+        <div className="orders-panel-heading"><div><h2>All Subscription Plans</h2><p>{loading ? 'Loading plans…' : `${plans.length} plans`}</p></div></div>
+        {loading ? <div className="empty-state">Loading plans...</div> : plans.length === 0 ? (
+          <div className="empty-state"><CalendarRange size={36} /><h3>No subscription plans available</h3><p>Create a plan using the form above.</p></div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              textAlign: 'left',
-            }}>
-              <thead>
-                <tr>
-                  {['ID', 'Plan', 'Duration', 'Price', 'Status', 'Actions']
-                    .map((heading) => (
-                      <th key={heading} style={{ padding: 12 }}>
-                        {heading}
-                      </th>
-                    ))}
-                </tr>
-              </thead>
-              <tbody>
-                {plans.map((plan) => (
-                  <tr key={plan.id} style={{
-                    borderTop: '1px solid #e5e7eb',
-                  }}>
-                    <td style={{ padding: 12 }}>{plan.id}</td>
-                    <td style={{ padding: 12 }}>{plan.name}</td>
-                    <td style={{ padding: 12 }}>
-                      {plan.duration_days} Days
-                    </td>
-                    <td style={{ padding: 12 }}>
-                      ₹{Number(plan.price).toFixed(2)}
-                    </td>
-                    <td style={{ padding: 12 }}>
-                      {plan.is_active ? 'Active' : 'Inactive'}
-                    </td>
-                    <td style={{ padding: 12 }}>
-                      <div style={{
-                        display: 'flex',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                      }}>
-                        <button
-                          type="button"
-                          onClick={() => editPlan(plan)}
-                          style={buttonStyle}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === plan.id}
-                          onClick={() => toggleStatus(plan)}
-                          style={buttonStyle}
-                        >
-                          {plan.is_active ? 'Deactivate' : 'Activate'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === plan.id}
-                          onClick={() => removePlan(plan)}
-                          style={{
-                            ...buttonStyle,
-                            color: '#b91c1c',
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <div className="table-scroll plan-table"><table>
+            <thead><tr>{['ID','Plan','Duration','Price','Status','Actions'].map(heading => <th key={heading}>{heading}</th>)}</tr></thead>
+            <tbody>{plans.map(plan => (
+              <tr key={plan.id}>
+                <td>#{plan.id}</td><td><strong>{plan.name}</strong></td><td>{plan.duration_days} Days</td>
+                <td><strong className="amount-text">₹{Number(plan.price).toFixed(2)}</strong></td>
+                <td><span className={`status ${plan.is_active ? 'status-active' : ''}`}>{plan.is_active ? 'Active' : 'Inactive'}</span></td>
+                <td><div className="food-actions">
+                  <button type="button" onClick={() => editPlan(plan)} className="outline-btn"><Pencil size={15} /> Edit</button>
+                  <button type="button" disabled={busyId === plan.id} onClick={() => toggleStatus(plan)} className="outline-btn">{plan.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button type="button" disabled={busyId === plan.id} onClick={() => removePlan(plan)} className="outline-btn food-delete-btn" aria-label={`Delete ${plan.name}`}><Trash2 size={15} /></button>
+                </div></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
         )}
       </section>
     </main>

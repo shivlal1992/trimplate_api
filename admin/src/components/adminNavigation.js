@@ -46,7 +46,9 @@ export function activeAdminPage(pathname) {
           ? 'Order Details'
           : path.startsWith('/customers/')
             ? 'Customer Details'
-            : item.label;
+            : path.startsWith('/subscriptions/')
+              ? 'Subscription Details'
+              : item.label;
         return { group, item, label: detailLabel };
       }
     }

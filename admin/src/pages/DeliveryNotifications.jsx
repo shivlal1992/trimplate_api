@@ -225,7 +225,7 @@ function isActivePartner(partner) {
 
 function SummaryCard({ title, value, icon: Icon, color = GREEN }) {
   return (
-    <div style={styles.card}>
+    <div className="notification-card">
       <div
         style={{
           display: 'flex',
@@ -528,22 +528,22 @@ export default function DeliveryNotifications() {
   }
 
   return (
-    <div style={styles.page}>
+    <div className="content tp-notifications">
       {/* Page Header */}
-      <div style={styles.header}>
+      <div className="page-heading">
         <div>
-          <h1 style={styles.heading}>
+          <h1 className="notification-heading">
             Delivery Notifications
           </h1>
 
-          <p style={styles.subtitle}>
+          <p className="notification-subtitle">
             Send announcements and manage delivery partner notifications
           </p>
         </div>
 
         <button
           type="button"
-          style={styles.button}
+          className="outline-btn"
           onClick={handleRefresh}
           disabled={loading || partnersLoading}
         >
@@ -553,7 +553,7 @@ export default function DeliveryNotifications() {
       </div>
 
       {/* Summary Cards */}
-      <div style={styles.grid}>
+      <div className="notification-grid">
         <SummaryCard
           title="Total Notifications"
           value={loading || historyError ? '—' : total}
@@ -587,8 +587,8 @@ export default function DeliveryNotifications() {
       </div>
 
       {/* Send Announcement */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>
+      <section className="panel notification-section">
+        <h2 className="notification-section-title">
           <Send size={22} color={GREEN} />
           Send Announcement
         </h2>
@@ -671,7 +671,7 @@ export default function DeliveryNotifications() {
           <div style={{ marginBottom: '20px' }}>
             <label
               htmlFor="notification-partner"
-              style={styles.label}
+              className="notification-label"
             >
               Delivery Partner *
             </label>
@@ -681,7 +681,7 @@ export default function DeliveryNotifications() {
               name="delivery_partner_id"
               value={form.delivery_partner_id}
               onChange={handleChange}
-              style={styles.input}
+              className="notification-input"
               disabled={partnersLoading || sending}
               required
             >
@@ -713,7 +713,7 @@ export default function DeliveryNotifications() {
           <div style={{ marginBottom: '20px' }}>
             <label
               htmlFor="notification-title"
-              style={styles.label}
+              className="notification-label"
             >
               Notification Title *
             </label>
@@ -726,7 +726,7 @@ export default function DeliveryNotifications() {
               onChange={handleChange}
               placeholder="Example: Important Delivery Update"
               maxLength={150}
-              style={styles.input}
+              className="notification-input"
               disabled={sending}
               required
             />
@@ -746,7 +746,7 @@ export default function DeliveryNotifications() {
           <div style={{ marginBottom: '20px' }}>
             <label
               htmlFor="notification-message"
-              style={styles.label}
+              className="notification-label"
             >
               Notification Message *
             </label>
@@ -791,7 +791,7 @@ export default function DeliveryNotifications() {
           >
             <button
               type="button"
-              style={styles.button}
+              className="outline-btn"
               onClick={resetForm}
               disabled={sending}
             >
@@ -825,8 +825,8 @@ export default function DeliveryNotifications() {
       </section>
 
       {/* Filters */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>
+      <section className="panel notification-section">
+        <h2 className="notification-section-title">
           Filters
         </h2>
 
@@ -846,7 +846,7 @@ export default function DeliveryNotifications() {
           >
             <label
               htmlFor="history-partner"
-              style={styles.label}
+              className="notification-label"
             >
               Delivery Partner
             </label>
@@ -855,7 +855,7 @@ export default function DeliveryNotifications() {
               id="history-partner"
               value={partnerFilter}
               onChange={handleFilter}
-              style={styles.input}
+              className="notification-input"
               disabled={partnersLoading}
             >
               <option value="">
@@ -875,7 +875,7 @@ export default function DeliveryNotifications() {
 
           <button
             type="button"
-            style={styles.button}
+            className="outline-btn"
             onClick={clearFilters}
           >
             Clear Filters
@@ -884,8 +884,8 @@ export default function DeliveryNotifications() {
       </section>
 
       {/* Notification History */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>
+      <section className="panel notification-section">
+        <h2 className="notification-section-title">
           <Bell size={22} color={GREEN} />
           Notification History
         </h2>
@@ -926,7 +926,7 @@ export default function DeliveryNotifications() {
 
             <button
               type="button"
-              style={styles.button}
+              className="outline-btn"
               onClick={() => {
                 setRefreshKey(previous => previous + 1);
               }}
@@ -954,7 +954,7 @@ export default function DeliveryNotifications() {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={styles.table}>
+            <table className="notification-table">
               <thead>
                 <tr>
                   {[
@@ -966,7 +966,7 @@ export default function DeliveryNotifications() {
                     'Created At',
                     'Read At',
                   ].map(column => (
-                    <th key={column} style={styles.th}>
+                    <th key={column} className="notification-th">
                       {column}
                     </th>
                   ))}
@@ -984,11 +984,11 @@ export default function DeliveryNotifications() {
 
                   return (
                     <tr key={notification.id}>
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         #{notification.id}
                       </td>
 
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         <div style={{ fontWeight: 600 }}>
                           {partner?.name ??
                             `Partner #${notification.delivery_partner_id}`}
@@ -1034,11 +1034,11 @@ export default function DeliveryNotifications() {
                         </div>
                       </td>
 
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         {formatType(notification.type)}
                       </td>
 
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         <span
                           style={{
                             display: 'inline-flex',
@@ -1067,11 +1067,11 @@ export default function DeliveryNotifications() {
                         </span>
                       </td>
 
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         {formatDate(notification.created_at)}
                       </td>
 
-                      <td style={styles.td}>
+                      <td className="notification-td">
                         {formatDate(notification.read_at)}
                       </td>
                     </tr>

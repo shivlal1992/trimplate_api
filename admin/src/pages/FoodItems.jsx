@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Plus,
   Search,
@@ -11,6 +11,8 @@ import {
   Save,
   Upload,
   Image as ImageIcon,
+  CheckCircle2,
+  CircleOff,
 } from 'lucide-react';
 
 import {
@@ -22,97 +24,9 @@ import {
   updateFoodAvailability,
   uploadFoodImage,
 } from '../api/api';
+import MenuImage from '../components/MenuImage';
+import { DEFAULT_MEAL_CATEGORIES } from './mealCategories.mjs';
 
-
-const foodItemsStyles = `
-.food-items-page .food-name-cell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 190px;
-  max-width: 300px;
-}
-.food-items-page .food-thumb,
-.food-items-page .food-placeholder {
-  display: block;
-  width: 64px !important;
-  height: 64px !important;
-  min-width: 64px;
-  min-height: 64px;
-  max-width: 64px;
-  max-height: 64px;
-  flex: 0 0 64px;
-  border-radius: 10px;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.food-items-page .food-thumb {
-  object-fit: cover;
-  object-position: center;
-  border: 1px solid #e2e8e3;
-}
-.food-items-page .food-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #e5f3e8;
-  color: #008747;
-}
-.food-items-page .food-name-cell strong {
-  display: block;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.food-items-page .food-items-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.food-items-page .food-items-table th,
-.food-items-page .food-items-table td {
-  padding: 14px 16px;
-  text-align: left;
-  vertical-align: middle;
-}
-.food-items-page .food-items-table tbody tr {
-  height: 90px;
-  border-bottom: 1px solid #edf0ed;
-}
-.food-items-page .food-items-table tbody tr:hover {
-  background: #f8faf8;
-}
-.food-items-page .food-items-table th {
-  white-space: nowrap;
-}
-.food-items-page .food-items-table .food-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-}
-.food-items-page .table-scroll {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-}
-@media (max-width: 768px) {
-  .food-items-page .food-name-cell { min-width: 160px; }
-  .food-items-page .food-thumb,
-  .food-items-page .food-placeholder {
-    width: 52px !important;
-    height: 52px !important;
-    min-width: 52px;
-    min-height: 52px;
-    max-width: 52px;
-    max-height: 52px;
-    flex-basis: 52px;
-  }
-  .food-items-page .food-items-table th,
-  .food-items-page .food-items-table td { padding: 10px; }
-}
-`;
 
 const emptyForm = {
   name: '',
@@ -153,6 +67,43 @@ export default function FoodItems() {
   const [form, setForm] = useState({ ...emptyForm });
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const dialogRef = useRef(null);
+  const cannotClose = useRef(false);
+  useEffect(() => { cannotClose.current = saving || uploading; }, [saving, uploading]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const previouslyFocused = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const dialog = dialogRef.current;
+    const focusable = () => Array.from(dialog?.querySelectorAll(
+      'button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href]'
+    ) || []).filter(el => el.getClientRects().length);
+    dialog?.querySelector('input:not([type="file"])')?.focus();
+    const keydown = event => {
+      if (event.key === 'Escape' && !cannotClose.current) {
+        event.preventDefault();
+        setModalOpen(false);
+        setError('');
+      }
+      if (event.key !== 'Tab') return;
+      const elements = focusable();
+      const first = elements[0], last = elements[elements.length - 1];
+      if (!first) return;
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => {
+      document.removeEventListener('keydown', keydown);
+      document.body.style.overflow = previousOverflow;
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [modalOpen]);
 
   // ========================================
   // SEARCH DEBOUNCE
@@ -457,7 +408,6 @@ export default function FoodItems() {
 
   return (
     <main className="content food-items-page">
-      <style>{foodItemsStyles}</style>
       <div className="page-heading">
         <div>
           <h1>Food Items Management</h1>
@@ -500,7 +450,17 @@ export default function FoodItems() {
           </div>
 
           <span>Matching Food Items</span>
-          <strong>{total}</strong>
+          <strong>{loading ? '—' : total}</strong>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon green"><CheckCircle2 size={24} /></div>
+          <span>Available on this page</span>
+          <strong>{loading ? '—' : items.filter(item => Boolean(item.is_available)).length}</strong>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon orange"><CircleOff size={24} /></div>
+          <span>Unavailable on this page</span>
+          <strong>{loading ? '—' : items.filter(item => !item.is_available).length}</strong>
         </div>
       </div>
 
@@ -520,6 +480,7 @@ export default function FoodItems() {
 
             <input
               type="search"
+              aria-label="Search food name"
               placeholder="Search food name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -527,6 +488,7 @@ export default function FoodItems() {
           </div>
 
           <select
+            aria-label="Filter food category"
             value={category}
             onChange={(e) => {
               setCategory(e.target.value);
@@ -572,18 +534,7 @@ export default function FoodItems() {
                   <tr key={item.id}>
                     <td>
                       <div className="food-name-cell">
-                        {item.image_url ? (
-                          <img
-                            src={item.image_url}
-                            alt={item.name}
-                            className="food-thumb"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="food-placeholder">
-                            <UtensilsCrossed size={20} />
-                          </div>
-                        )}
+                        <MenuImage value={item.image_url} alt={item.name} className="food-thumb" fallbackClassName="food-placeholder" />
 
                         <strong>{item.name}</strong>
                       </div>
@@ -591,7 +542,7 @@ export default function FoodItems() {
 
                     <td>{item.category || '-'}</td>
 
-                    <td>{item.menu_type || '-'}</td>
+                    <td><span className="menu-type-pill">{item.menu_type || '—'}</span></td>
 
                     <td>
                       <strong>{money(item.price)}</strong>
@@ -678,6 +629,7 @@ export default function FoodItems() {
         >
           <div
             className="food-modal"
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={
@@ -697,6 +649,7 @@ export default function FoodItems() {
               <button
                 type="button"
                 className="food-icon-btn"
+                aria-label="Close food item form"
                 disabled={saving || uploading}
                 onClick={closeModal}
               >
@@ -736,7 +689,7 @@ export default function FoodItems() {
                   />
 
                   <datalist id="food-category-options">
-                    {categories.map((cat) => (
+                    {[...new Set([...DEFAULT_MEAL_CATEGORIES, ...categories])].map((cat) => (
                       <option key={cat} value={cat} />
                     ))}
                   </datalist>
@@ -745,12 +698,16 @@ export default function FoodItems() {
                 <label>
                   Menu Type
                   <input
+                    list="food-menu-type-options"
                     value={form.menu_type}
                     onChange={(e) =>
                       change('menu_type', e.target.value)
                     }
-                    placeholder="Enter menu type"
+                    placeholder="Choose or enter menu type"
                   />
+                  <datalist id="food-menu-type-options">
+                    {[...new Set(['all', 'diet', 'gym', ...items.map(item => item.menu_type).filter(Boolean)])].map(type => <option key={type} value={type} />)}
+                  </datalist>
                 </label>
 
                 <label>
@@ -782,7 +739,7 @@ export default function FoodItems() {
 
                 {/* FOOD IMAGE UPLOAD */}
 
-                <div className="food-full-width">
+                <div className="food-full-width food-image-field">
                   <label htmlFor="food-image-upload">
                     <ImageIcon
                       size={18}
@@ -812,17 +769,7 @@ export default function FoodItems() {
 
                   {form.image_url && (
                     <div className="food-image-preview">
-                      <img
-                        src={form.image_url}
-                        alt="Food preview"
-                        style={{
-                          width: 140,
-                          height: 110,
-                          objectFit: 'cover',
-                          borderRadius: 10,
-                          marginTop: 10,
-                        }}
-                      />
+                      <MenuImage value={form.image_url} alt="Food preview" className="food-preview-image" fallbackClassName="food-placeholder" />
 
                       <button
                         type="button"

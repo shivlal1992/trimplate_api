@@ -150,10 +150,7 @@ export default function Categories() {
       )}
 
       {showForm && (
-        <section className="panel" style={{
-          padding: 24,
-          marginBottom: 24,
-        }}>
+        <section className="panel form-card">
           <div className="page-heading">
             <h2>
               {editingId !== null
@@ -163,6 +160,7 @@ export default function Categories() {
 
             <button
               className="outline-btn"
+              aria-label="Close category form"
               onClick={() => setShowForm(false)}
             >
               <X size={18} />
