@@ -1,15 +1,83 @@
 import { apiUrl } from './api.js';
 import React,{useEffect,useState} from 'react';
-const key='trimplate_customer_token';
+import { TOKEN_KEY, readSessionToken, saveSessionToken, clearSessionToken, clearLegacySessionToken } from './session-storage.js';
 export async function request(path,{method='GET',body,token,signal}={}){
  const r=await fetch(apiUrl('auth'+path),{method,signal,cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
  let j;try{j=await r.json()}catch{throw new Error('Unable to connect to TrimPlate. Please try again.');}
  if(!r.ok||j.success!==true){const e=new Error(r.status>=500?'Service temporarily unavailable. Please try again.':Object.values(j.errors||{}).flat()[0]||j.message||'Request failed.');e.status=r.status;const retry=Number(j.retry_after_seconds??r.headers.get('Retry-After'));e.retryAfterSeconds=Number.isFinite(retry)&&retry>0?Math.ceil(retry):null;throw e;}return j;
 }
-export function useAuth(){const [token,setToken]=useState(()=>sessionStorage.getItem(key));const [user,setUser]=useState(null);const [loading,setLoading]=useState(!!token);const [error,setError]=useState('');const [retry,setRetry]=useState(0);
- function clear(){sessionStorage.removeItem(key);setToken(null);setUser(null);setLoading(false);setError('');}
- useEffect(()=>{if(!token)return;const c=new AbortController();setLoading(true);setError('');request('/profile',{token,signal:c.signal}).then(j=>{if(!c.signal.aborted)setUser(j.user)}).catch(e=>{if(c.signal.aborted)return;if(e.status===401||e.status===403)clear();else setError(e.message)}).finally(()=>{if(!c.signal.aborted)setLoading(false)});return()=>c.abort()},[token,retry]);
- return {user,loading,error,token,async updateProfile(body){try{const j=await request('/profile',{method:'PUT',body,token});if(!j.user||String(j.user.id)!==String(user?.id))throw new Error('Invalid profile response. Please refresh your account.');setUser(j.user);return j.user;}catch(e){if(e.status===401||e.status===403)clear();throw e;}},retry:()=>setRetry(x=>x+1),login(j){if(!j.token||!j.user)throw new Error('Invalid login response.');sessionStorage.setItem(key,j.token);setUser(j.user);setToken(j.token);},async logout(){try{await request('/logout',{method:'POST',token})}catch(e){if(e.status!==401)throw e}clear();location.hash='/';}};
+export function useAuth() {
+ const [token,setToken]=useState(readSessionToken);
+ const [user,setUser]=useState(null);
+ const [loading,setLoading]=useState(!!token);
+ const [error,setError]=useState('');
+ const [retry,setRetry]=useState(0);
+ const currentToken=React.useRef(token);
+ function changeToken(next) {
+   currentToken.current=next;
+   setToken(next);setUser(null);setLoading(!!next);setError('');
+ }
+ function clear(expected) {
+   if(currentToken.current!==expected)return;
+   const saved=readSessionToken();
+   if(saved && saved!==expected){changeToken(saved);return;}
+   clearSessionToken();
+   changeToken(null);
+ }
+ useEffect(()=>{
+   function sync(e){
+     if(e.key!==TOKEN_KEY && e.key!==null)return;
+     // Other tabs cannot restore a previously signed-out legacy token.
+     clearLegacySessionToken();
+     const next=readSessionToken();
+     if(next!==currentToken.current)changeToken(next);
+   }
+   window.addEventListener('storage',sync);
+   return()=>window.removeEventListener('storage',sync);
+ },[]);
+ useEffect(()=>{
+   if(!token)return;
+   const c=new AbortController();
+   setLoading(true);setError('');
+   request('/profile',{token,signal:c.signal}).then(j=>{
+     if(c.signal.aborted||currentToken.current!==token)return;
+     if(!j.user||!j.user.id)throw new Error('Unable to verify your account. Please retry.');
+     setUser(j.user);
+   }).catch(e=>{
+     if(c.signal.aborted||currentToken.current!==token)return;
+     if(e.status===401||e.status===403)clear(token);
+     else setError('Unable to connect to your account. Your sign-in is saved. Please retry.');
+   }).finally(()=>{
+     if(!c.signal.aborted&&currentToken.current===token)setLoading(false);
+   });
+   return()=>c.abort();
+ },[token,retry]);
+ return {
+   user,loading,error,token,
+   retry:()=>setRetry(x=>x+1),
+   login(j){
+     if(typeof j.token!=='string'||!j.token||!j.user||!j.user.id)
+       throw new Error('Invalid login response.');
+     saveSessionToken(j.token);
+     changeToken(j.token);setUser(j.user);
+   },
+   async updateProfile(body){
+     try {
+       const j=await request('/profile',{method:'PUT',body,token});
+       if(currentToken.current!==token||!j.user||String(j.user.id)!==String(user?.id))
+         throw new Error('Invalid profile response. Please refresh your account.');
+       setUser(j.user);return j.user;
+     }catch(e){
+       if(e.status===401)clear(token);
+       throw e;
+     }
+   },
+   async logout(){
+     try{await request('/logout',{method:'POST',token})}
+     catch(e){if(e.status!==401)throw e}
+     if(currentToken.current===token){clear(token);location.hash='/';}
+   }
+ };
 }
 export function Login({auth}) {
  const [phone,setPhone]=useState('');

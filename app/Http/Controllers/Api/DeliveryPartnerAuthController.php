@@ -57,7 +57,7 @@ class DeliveryPartnerAuthController extends Controller
             }
             $lockedPartner->user_id = $user->id;
             $lockedPartner->save();
-            $token = $user->createToken('flutter-delivery-partner', ['delivery-partner'])->plainTextToken;
+            $token = $user->createToken('flutter-delivery-partner', ['delivery-partner'], now()->addYear())->plainTextToken;
             return response()->json([
                 'success' => true, 'message' => 'Delivery partner login successful.',
                 'token' => $token, 'user' => $user, 'delivery_partner' => $user->deliveryPartner,

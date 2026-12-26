@@ -1,0 +1,8 @@
+.tp-saved-details{display:grid;gap:10px;padding:14px;border:1px solid #cadfd0;border-radius:12px;background:#edf7ef;color:#183c2a;min-width:0}
+.tp-saved-title{font-weight:750;font-size:1rem}
+.tp-saved-caption{font-size:.86rem;line-height:1.45;margin:0;opacity:.88}
+.tp-saved-details label{display:grid;gap:6px;margin:0}
+.tp-saved-details select{width:100%;min-width:0;max-width:100%;background:#fff}
+.tp-saved-preview{font-size:.87rem;line-height:1.45;overflow-wrap:anywhere;border-left:3px solid #68a982;padding-left:10px}
+.tp-saved-details button{justify-self:start;min-height:38px}
+.tp-saved-fallback{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#4d6558;font-size:.9rem}

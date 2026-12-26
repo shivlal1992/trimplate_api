@@ -40,7 +40,7 @@ class AuthController extends Controller
                 'name' => 'TrimPlate User',
                 'password' => Str::random(40),
             ]);
-            $token = $user->createToken('flutter-user', ['customer'])->plainTextToken;
+            $token = $user->createToken('flutter-user', ['customer'], now()->addYear())->plainTextToken;
             return response()->json([
                 'success' => true, 'message' => 'Login successful',
                 'token' => $token, 'user' => $user,
