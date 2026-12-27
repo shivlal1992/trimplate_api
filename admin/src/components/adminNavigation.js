@@ -14,6 +14,7 @@ export const adminNavigation = [
       { to: '/special-menus', label: 'Special Menus', icon: 'Sparkles' },
       { to: '/subscriptions', label: 'Subscription Management', icon: 'CalendarCheck' },
       { to: '/subscription-plans', label: 'Subscription Plans', icon: 'CalendarRange' },
+      { to: '/delivery-settings', label: 'Delivery Charge Settings', icon: 'Truck' },
     ],
   },
   {

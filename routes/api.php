@@ -762,3 +762,5 @@ require __DIR__ . '/home_promotions.php';
 require __DIR__ . '/delivery_location.php';
 
 require __DIR__ . '/saved_delivery_details.php';
+
+require __DIR__ . '/delivery_pricing.php';

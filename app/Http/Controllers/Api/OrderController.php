@@ -34,6 +34,8 @@ class OrderController extends Controller
             'phone' => 'required|digits:10',
             'delivery_address' => 'required|string|max:1000',
             'pincode' => 'required|digits:6',
+            'expected_total_paise' => ['sometimes', 'integer', 'min:0', 'max:9999999999'],
+            'expected_delivery_charge_paise' => ['sometimes', 'integer', 'min:0', 'max:10000000'],
             'payment_method' => 'required|in:cod',
             'items' => 'required|array|min:1',
             'items.*.food_item_id' =>
@@ -79,7 +81,12 @@ class OrderController extends Controller
                 ];
             }
 
-            $deliveryCharge = 0;
+            $pricing = \App\Services\DeliveryPricing::quote(
+                $subtotal,
+                isset($data['expected_total_paise']) ? (int) $data['expected_total_paise'] : null,
+                isset($data['expected_delivery_charge_paise']) ? (int) $data['expected_delivery_charge_paise'] : null,
+            );
+            $deliveryCharge = $pricing['delivery_charge'];
 
             $order = Order::create([
                 'user_id' => $request->user()->id,
@@ -90,10 +97,7 @@ class OrderController extends Controller
                 'pincode' => $data['pincode'],
                 'subtotal' => round($subtotal, 2),
                 'delivery_charge' => $deliveryCharge,
-                'total_amount' => round(
-                    $subtotal + $deliveryCharge,
-                    2
-                ),
+                'total_amount' => $pricing['total_amount'],
                 'payment_method' => 'cod',
                 'payment_status' => 'pending',
                 'status' => 'pending',

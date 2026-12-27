@@ -76,6 +76,7 @@ class AdminSubscriptionDetailsController extends Controller
                     'start_date' => $subscription->start_date?->format('Y-m-d'),
                     'end_date' => $subscription->end_date?->format('Y-m-d'),
                     'total_amount' => $subscription->total_amount,
+                    'delivery_charge' => $subscription->delivery_charge ?? '0.00',
                     'status' => $subscription->status,
                     'payment_status' => $subscription->payment_status,
                 ],

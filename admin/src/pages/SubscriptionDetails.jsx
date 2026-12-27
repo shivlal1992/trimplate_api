@@ -180,6 +180,7 @@ function SubscriptionDetail({ id }) {
             <section className="panel tp-sub-detail-card">
               <h2><CreditCard size={21} /> Payment Details</h2>
               <Field label="Total amount"><span className="tp-sub-price">{money(sub.total_amount)}</span></Field>
+              <Field label="Delivery charge">{money(sub.delivery_charge ?? 0)}</Field>
               <Field label="Payment status"><Status value={sub.payment_status} /></Field>
             </section>
             <section className="panel tp-sub-detail-card">

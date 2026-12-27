@@ -1,0 +1,8 @@
+.tp-delivery-settings .tp-ds-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.tp-delivery-settings .tp-ds-fields{display:grid;gap:18px;margin:24px 0}
+.tp-delivery-settings .tp-ds-fields label{display:grid;gap:8px;font-weight:600;font-size:.9rem}
+.tp-delivery-settings .tp-ds-fields input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #c9d9d0;border-radius:9px;font:inherit;background:#fff;color:#183b2c}
+.tp-delivery-settings .tp-ds-help{font-size:.87rem;line-height:1.65;color:#52675c;margin:16px 0}
+.tp-delivery-settings .tp-ds-preview>div{padding:17px 0;border-bottom:1px solid #e0ebe4;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tp-delivery-settings .tp-ds-preview strong{color:#087a46}
+@media(max-width:800px){.tp-delivery-settings .tp-ds-grid{grid-template-columns:1fr}}

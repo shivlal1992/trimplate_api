@@ -1,3 +1,4 @@
+import DeliverySettings from './pages/DeliverySettings';
 import HomePromotions from './pages/HomePromotions';
 import {
   Navigate,
@@ -88,6 +89,7 @@ export default function App() {
           path="subscription-plans"
           element={<SubscriptionPlans />}
         />
+        <Route path="delivery-settings" element={<DeliverySettings />} />
 
         <Route
           path="delivery-partners"

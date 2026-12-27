@@ -40,10 +40,17 @@ class SubscriptionController extends Controller
             'phone' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'delivery_address' => ['required', 'string', 'max:1000'],
             'pincode' => ['required', 'regex:/^[0-9]{6}$/'],
+            'expected_total_paise' => ['sometimes', 'integer', 'min:0', 'max:9999999999'],
+            'expected_delivery_charge_paise' => ['sometimes', 'integer', 'min:0', 'max:10000000'],
         ]);
 
         $mealPreferences = \App\Services\SubscriptionMealPreferences::resolve($data['menu_type'], $data['meal_ids'] ?? []);
         $plan = SubscriptionPlan::findOrFail($data['subscription_plan_id']);
+        $pricing = \App\Services\DeliveryPricing::quote(
+                (string) $plan->price,
+                isset($data['expected_total_paise']) ? (int) $data['expected_total_paise'] : null,
+                isset($data['expected_delivery_charge_paise']) ? (int) $data['expected_delivery_charge_paise'] : null,
+            );
         $startDate = Carbon::parse($data['start_date']);
         $endDate = $startDate->copy()->addDays($plan->duration_days - 1);
 
@@ -55,7 +62,8 @@ $subscription = Subscription::create([
     'meal_preferences' => $mealPreferences ?: null,
     'start_date' => $startDate->toDateString(),
     'end_date' => $endDate->toDateString(),
-    'total_amount' => $plan->price,
+    'delivery_charge' => $pricing['delivery_charge'],
+    'total_amount' => $pricing['total_amount'],
     'status' => 'pending',
     'payment_status' => 'pending',
 
